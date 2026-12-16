@@ -1,0 +1,366 @@
+<Window x:Class="MindMapTool.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:MindMapTool"
+        Title="剛好系列 心智圖工具" Icon="Resources/app.ico"
+        Width="1280" Height="820" MinWidth="900" MinHeight="600" WindowStartupLocation="CenterScreen"
+        FontFamily="Segoe UI, Microsoft JhengHei UI, Microsoft JhengHei" Background="{DynamicResource Bg}"
+        UseLayoutRounding="True" PreviewKeyDown="OnWindowKey" Closing="OnClosing">
+    <Grid>
+        <!-- ═══════════ 首頁 ═══════════ -->
+        <Grid x:Name="StartPage">
+            <Canvas IsHitTestVisible="False" ClipToBounds="True">
+                <Ellipse Width="420" Height="420" Fill="{DynamicResource L0}" Opacity="0.35" Canvas.Left="-130" Canvas.Top="-150"/>
+                <Ellipse Width="260" Height="260" Fill="{DynamicResource L1}" Opacity="0.4" Canvas.Right="-60" Canvas.Top="60"/>
+                <Ellipse Width="360" Height="360" Fill="{DynamicResource L3}" Opacity="0.35" Canvas.Right="90" Canvas.Bottom="-230"/>
+                <Ellipse Width="170" Height="170" Fill="{DynamicResource L2}" Opacity="0.45" Canvas.Left="70" Canvas.Bottom="40"/>
+            </Canvas>
+            <Viewbox StretchDirection="DownOnly" Margin="20">
+                <StackPanel>
+                    <TextBlock Text="剛好系列 心智圖工具" FontSize="40" FontWeight="Bold" Foreground="{DynamicResource Ink}" HorizontalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,24,0,16">
+                        <Button x:Name="BtnStartNew" Style="{StaticResource BigCard}" Background="{DynamicResource Accent}" Tag="&#xE710;" Click="OnNew">建立心智圖</Button>
+                        <Button x:Name="BtnStartOpen" Style="{StaticResource BigCard}" Background="{DynamicResource L0}" Tag="&#xE838;" Click="OnOpen">開啟舊檔</Button>
+                    </StackPanel>
+                    <Border Background="{DynamicResource Surface}" CornerRadius="22" Padding="12,8" HorizontalAlignment="Center">
+                        <StackPanel>
+                            <TextBlock Text="配色模板" Style="{StaticResource Note}" HorizontalAlignment="Center" Margin="0,2,0,2"/>
+                            <StackPanel x:Name="StartThemes" Orientation="Horizontal"/>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Style="{StaticResource Note}" HorizontalAlignment="Center" Margin="0,24,0,4">
+                        Made by <Hyperlink NavigateUri="https://kentxchang.blogspot.tw" RequestNavigate="OnHyperlink" Foreground="{DynamicResource Ink}" FontWeight="Bold">阿剛老師</Hyperlink>
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource Note}" FontSize="12" HorizontalAlignment="Center" TextAlignment="Center" LineHeight="20">
+                        © 2026 阿剛老師．本軟體採 <Hyperlink NavigateUri="https://polyformproject.org/licenses/noncommercial/1.0.0" RequestNavigate="OnHyperlink" Foreground="{DynamicResource Ink}">PolyForm Noncommercial 1.0.0</Hyperlink> 授權，可免費用於非商業用途，禁止商業使用。<LineBreak/>使用者製作的心智圖內容，權利歸使用者所有。
+                    </TextBlock>
+                </StackPanel>
+            </Viewbox>
+        </Grid>
+
+        <!-- ═══════════ 編輯畫面 ═══════════ -->
+        <Grid x:Name="EditPage" Visibility="Collapsed">
+            <local:MindView x:Name="Map"/>
+
+            <Viewbox x:Name="TopBar" StretchDirection="DownOnly" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="18,14,120,0">
+                <Grid>
+                    <Border CornerRadius="20" Background="{DynamicResource Surface}" Effect="{StaticResource CardShadow}"/>
+                    <StackPanel Orientation="Horizontal" Margin="7">
+                        <Button Style="{StaticResource BarBtn}" Tag="&#xE700;" ToolTip="顯示／隱藏選單" Click="OnToggleBar"/>
+                        <StackPanel x:Name="Bar" Orientation="Horizontal">
+                            <Button Style="{StaticResource BarBtn}" Tag="&#xE80F;" Click="OnHome">首頁</Button>
+                            <Button Style="{StaticResource BarBtn}" Tag="&#xE838;" Click="OnOpen" ToolTip="Ctrl+O">開啟</Button>
+                            <Button Style="{StaticResource BarBtn}" Background="{DynamicResource Accent}" Foreground="{DynamicResource NodeInk}" Tag="&#xE74E;" Click="OnSave" ToolTip="儲存成 MD 檔（Ctrl+S）">儲存</Button>
+                            <Button Style="{StaticResource BarBtn}" Tag="&#xE792;" Click="OnSaveAs" ToolTip="另存成新的 MD 檔">另存新檔</Button>
+                            <Rectangle Width="2" RadiusX="1" RadiusY="1" Fill="{DynamicResource Line}" Margin="6,9" Opacity="0.6"/>
+                            <Button x:Name="BtnUndo" Style="{StaticResource BarBtn}" Tag="&#xE7A7;" Click="OnUndo" ToolTip="Ctrl+Z">復原</Button>
+                            <Button x:Name="BtnRedo" Style="{StaticResource BarBtn}" Tag="&#xE7A6;" Click="OnRedo" ToolTip="Ctrl+Y">重做</Button>
+                            <Rectangle Width="2" RadiusX="1" RadiusY="1" Fill="{DynamicResource Line}" Margin="6,9" Opacity="0.6"/>
+                            <Button Style="{StaticResource BarBtn}" Tag="&#xE8B5;" Click="OnMdImport">匯入 MD</Button>
+                            <Button Style="{StaticResource BarBtn}" Tag="&#xE99A;" Click="OnPrompt">AI 提示詞</Button>
+                            <Rectangle Width="2" RadiusX="1" RadiusY="1" Fill="{DynamicResource Line}" Margin="6,9" Opacity="0.6"/>
+                            <Button x:Name="BtnExport" Style="{StaticResource BarBtn}" Tag="&#xEDE1;" Click="OnExportPopup">匯出</Button>
+                            <Button Style="{StaticResource BarBtn}" Tag="&#xE749;" Click="OnPrint" ToolTip="Ctrl+P">列印／PDF</Button>
+                            <Button Style="{StaticResource BarBtn}" Tag="&#xE7BC;" Click="OnWorksheet" ToolTip="挑選節點挖空，製作學生版與解答版">學習單</Button>
+                            <Rectangle Width="2" RadiusX="1" RadiusY="1" Fill="{DynamicResource Line}" Margin="6,9" Opacity="0.6"/>
+                            <Button x:Name="BtnLayout" Style="{StaticResource BarBtn}" Tag="&#xF0E2;" Click="OnLayoutPopup" ToolTip="切換排列方式">版型</Button>
+                            <Button x:Name="BtnTheme" Style="{StaticResource BarBtn}" Tag="&#xE790;" Click="OnThemePopup">配色</Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Viewbox>
+            <Popup x:Name="LayoutPopup" PlacementTarget="{Binding ElementName=BtnLayout}" Placement="Bottom" VerticalOffset="8" StaysOpen="False" AllowsTransparency="True">
+                <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="20" Padding="8">
+                    <UniformGrid x:Name="LayoutPanel" Columns="2"/>
+                </Border>
+            </Popup>
+            <Popup x:Name="ThemePopup" PlacementTarget="{Binding ElementName=BtnTheme}" Placement="Bottom" VerticalOffset="8" StaysOpen="False" AllowsTransparency="True">
+                <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="20" Padding="8">
+                    <UniformGrid x:Name="PopupThemes" Columns="2"/>
+                </Border>
+            </Popup>
+
+            <Popup x:Name="ExportPopup" PlacementTarget="{Binding ElementName=BtnExport}" Placement="Bottom" VerticalOffset="8" StaysOpen="False" AllowsTransparency="True">
+                <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="18" Padding="7">
+                    <StackPanel>
+                        <Button Style="{StaticResource BarBtn}" Tag="&#xE774;" Click="OnExportHtml">匯出 HTML</Button>
+                        <Button Style="{StaticResource BarBtn}" Tag="&#xEB9F;" Click="OnExportPng">匯出 PNG</Button>
+                    </StackPanel>
+                </Border>
+            </Popup>
+
+            <!-- 學習單挑選列 -->
+            <Grid HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="18,0,0,14">
+                <Border CornerRadius="18" Background="{DynamicResource Surface}" Effect="{StaticResource CardShadow}"/>
+                <StackPanel Orientation="Horizontal" Margin="5">
+                    <Button Style="{StaticResource BarBtn}" Tag="&#xE738;" Click="OnZoomOut" ToolTip="縮小（Ctrl + －）"/>
+                    <Button x:Name="BtnZoom" Style="{StaticResource BarBtn}" MinWidth="62" Click="OnZoomReset" ToolTip="恢復 100%（Ctrl + 0）">100%</Button>
+                    <Button Style="{StaticResource BarBtn}" Tag="&#xE710;" Click="OnZoomIn" ToolTip="放大（Ctrl + ＋）"/>
+                    <Button Style="{StaticResource BarBtn}" Tag="&#xE9A6;" Click="OnZoomFit" ToolTip="顯示全圖"/>
+                </StackPanel>
+            </Grid>
+
+            <Viewbox x:Name="WorkBar" Visibility="Collapsed" StretchDirection="DownOnly" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="230,0,230,28">
+                <Grid>
+                    <Border CornerRadius="24" Background="{DynamicResource Surface}" Effect="{StaticResource CardShadow}"/>
+                    <StackPanel Orientation="Horizontal" Margin="20,10,12,10">
+                        <TextBlock x:Name="WorkText" Style="{StaticResource Label}" Margin="0,0,16,0" VerticalAlignment="Center"/>
+                        <Button Style="{StaticResource Btn}" Focusable="False" Tag="&#xE8B1;" Click="OnBlankRandom" ToolTip="隨機挑選約三成的節點">隨機挖空</Button>
+                        <Button Style="{StaticResource Btn}" Focusable="False" Tag="&#xE74D;" Click="OnBlankClear">全部清除</Button>
+                        <Button Style="{StaticResource BtnMain}" Focusable="False" Tag="&#xE749;" Click="OnPrint">列印／PDF</Button>
+                        <Button Style="{StaticResource Btn}" Focusable="False" Tag="&#xE73E;" Click="OnWorksheetDone">完成</Button>
+                    </StackPanel>
+                </Grid>
+            </Viewbox>
+
+            <Viewbox x:Name="Rail" StretchDirection="DownOnly" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,14,18,34">
+                <Grid>
+                    <Border CornerRadius="24" Background="{DynamicResource Surface}" Effect="{StaticResource CardShadow}"/>
+                    <StackPanel Margin="8,9">
+                        <Button Style="{StaticResource RailBtn}" Background="{DynamicResource L4}" Tag="&#xE710;" Click="OnAddChild" ToolTip="新增子節點（Insert）">子節點</Button>
+                        <Button Style="{StaticResource RailBtn}" Background="{DynamicResource L2}" Tag="&#xE8C8;" Click="OnAddSibling" ToolTip="新增同階節點（Enter）">同階節點</Button>
+                        <Button Style="{StaticResource RailBtn}" Background="{DynamicResource Accent}" Tag="&#xE74D;" Click="OnDelete" ToolTip="刪除節點（Delete）">刪除</Button>
+                        <Button Style="{StaticResource RailBtn}" Background="{DynamicResource L0}" Tag="&#xE71B;" Click="OnLink" ToolTip="新增／編輯超連結">超連結</Button>
+                        <Button Style="{StaticResource RailBtn}" Background="{DynamicResource L1}" Tag="&#xEB9F;" Click="OnImage" ToolTip="新增／編輯圖片">圖片</Button>
+                        <Button x:Name="BtnReorder" ToolTipService.ShowOnDisabled="True" Style="{StaticResource RailBtn}" Background="{DynamicResource L3}" Tag="&#xE8AB;" Click="OnReorder" ToolTip="切換左右排列／單側排列（僅心智圖版型）">左右排列</Button>
+                        <Button Style="{StaticResource RailBtn}" Background="{DynamicResource L4}" Tag="&#xE740;" Click="OnToggleAll" ToolTip="展開／收合所有節點">展開收合</Button>
+                        <Button Style="{StaticResource RailBtn}" Background="{DynamicResource L2}" Tag="&#xE786;" Click="OnPresent" ToolTip="簡報模式">簡報</Button>
+                        <Button Style="{StaticResource RailBtn}" Background="{DynamicResource L1}" Tag="&#xE81E;" Click="OnReveal" ToolTip="在心智圖上逐層展開分支，鏡頭自動聚焦">逐層展開</Button>
+                        <Button Style="{StaticResource RailBtn}" Background="{DynamicResource L0}" Tag="&#xE714;" Click="OnVideo" ToolTip="匯出投影片影片">影片</Button>
+                    </StackPanel>
+                </Grid>
+            </Viewbox>
+
+            <TextBlock Style="{StaticResource Note}" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,20,9">
+                Made by <Hyperlink NavigateUri="https://kentxchang.blogspot.tw" RequestNavigate="OnHyperlink" Foreground="{DynamicResource Ink}">阿剛老師</Hyperlink>
+            </TextBlock>
+        </Grid>
+
+        <!-- ═══════════ 匯入 Markdown ═══════════ -->
+        <Grid x:Name="DlgMd" Style="{StaticResource Overlay}">
+            <Border Style="{StaticResource Card}" Width="680">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource H2}" Text="匯入 Markdown"/>
+                    <StackPanel Orientation="Horizontal" Margin="-3,0,0,12">
+                        <Button Style="{StaticResource Btn}" Tag="&#xE8E5;" Click="OnMdPickFile">選擇 .md 或 .txt 檔案</Button>
+                        <TextBlock Style="{StaticResource Note}" VerticalAlignment="Center" Margin="10,0,0,0" Text="或直接把 Markdown 文字貼到下方："/>
+                    </StackPanel>
+                    <TextBox x:Name="MdText" Height="290" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Stretch" FontFamily="Consolas, Microsoft JhengHei UI"/>
+                    <DockPanel Margin="-3,16,-3,0" LastChildFill="False">
+                        <Button Style="{StaticResource Btn}" Background="{DynamicResource L0}" Foreground="{DynamicResource NodeInk}" Tag="&#xE99A;" Click="OnPrompt">AI 提示詞</Button>
+                        <Button Style="{StaticResource BtnMain}" DockPanel.Dock="Right" Click="OnMdProcess">開始匯入</Button>
+                        <Button Style="{StaticResource Btn}" DockPanel.Dock="Right" Click="OnCloseDialog">取消</Button>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ═══════════ 超連結 ═══════════ -->
+        <Grid x:Name="DlgLink" Style="{StaticResource Overlay}">
+            <Border Style="{StaticResource Card}" Width="540">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource H2}" Text="設定節點超連結"/>
+                    <TextBlock Style="{StaticResource Label}" Text="請貼上要連結的網址（留空則清除連結）："/>
+                    <TextBox x:Name="LinkUrl"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,-3,0">
+                        <Button Style="{StaticResource Btn}" Click="OnCloseDialog">取消</Button>
+                        <Button Style="{StaticResource BtnMain}" Click="OnLinkSave">儲存</Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ═══════════ 圖片 ═══════════ -->
+        <Grid x:Name="DlgImage" Style="{StaticResource Overlay}">
+            <Border Style="{StaticResource Card}" Width="560">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource H2}" Text="設定節點圖片"/>
+                    <TextBlock Style="{StaticResource Label}" Text="方式一：選擇本機圖片（自動壓縮並存入心智圖檔案）"/>
+                    <Border x:Name="ImgPreviewBox" Background="{DynamicResource Soft}" CornerRadius="14" Padding="10" Margin="0,0,0,8">
+                        <Image x:Name="ImgPreview" MaxHeight="190" Stretch="Uniform" StretchDirection="DownOnly"/>
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Margin="-3,0,0,16">
+                        <Button Style="{StaticResource Btn}" Tag="&#xE8E5;" Click="OnImagePick">選擇圖片</Button>
+                        <Button x:Name="BtnImgRemove" Style="{StaticResource Btn}" Tag="&#xE74D;" Click="OnImageRemove">移除圖片</Button>
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Label}" Text="方式二：貼上圖片網址（兩者皆留空則清除圖片）"/>
+                    <TextBox x:Name="ImageUrl"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,-3,0">
+                        <Button Style="{StaticResource Btn}" Click="OnCloseDialog">取消</Button>
+                        <Button Style="{StaticResource BtnMain}" Click="OnImageSave">儲存</Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ═══════════ 影片設定 ═══════════ -->
+        <Grid x:Name="DlgVideo" Style="{StaticResource Overlay}">
+            <Border Style="{StaticResource Card}" Width="520">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource H2}" Text="匯出投影片影片"/>
+                    <TextBlock Style="{StaticResource Note}" Margin="0,0,0,16" LineHeight="21" Text="將心智圖轉為逐頁投影片影片：H1／H2 各為單張標題頁，H3 + H4 合為一頁內容頁，文字逐行淡入出現。"/>
+                    <TextBlock Style="{StaticResource Label}" Text="背景顏色"/>
+                    <StackPanel Orientation="Horizontal">
+                        <StackPanel x:Name="SwatchPanel" Orientation="Horizontal"/>
+                        <Button Style="{StaticResource Btn}" Tag="&#xE790;" Padding="10,7" Click="OnPickColor">自訂</Button>
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Label}" Margin="0,16,0,2">每頁顯示時間：<Run Text="{Binding Value, ElementName=Duration, StringFormat={}{0:0.#}, Mode=OneWay}"/> 秒</TextBlock>
+                    <Slider x:Name="Duration" Minimum="2" Maximum="20" Value="6" TickFrequency="0.5" IsSnapToTickEnabled="True" SmallChange="0.5" LargeChange="1"/>
+                    <TextBlock Style="{StaticResource Label}" Margin="0,16,0,7" Text="字體大小"/>
+                    <Border Background="{DynamicResource Soft}" CornerRadius="13">
+                        <UniformGrid x:Name="SizePanel" Rows="1">
+                            <RadioButton Style="{StaticResource Segment}" GroupName="size" Tag="1.0" IsChecked="True">預設</RadioButton>
+                            <RadioButton Style="{StaticResource Segment}" GroupName="size" Tag="1.3">較大</RadioButton>
+                            <RadioButton Style="{StaticResource Segment}" GroupName="size" Tag="1.6">最大</RadioButton>
+                        </UniformGrid>
+                    </Border>
+                    <TextBlock Style="{StaticResource Label}" Margin="0,16,0,7" Text="文字配色"/>
+                    <Border Background="#23222E" CornerRadius="13" Padding="14,10">
+                        <TextBlock FontSize="13" FontWeight="SemiBold"><Run Foreground="#FFD700">■ H1 根節點</Run>　<Run Foreground="#64B5F6">■ H2 主分支</Run>　<Run Foreground="#81C784">■ H3 子分支</Run>　<Run Foreground="#EEEEEE">■ H4 細節</Run></TextBlock>
+                    </Border>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,-3,0">
+                        <Button Style="{StaticResource Btn}" Click="OnCloseDialog">取消</Button>
+                        <Button Style="{StaticResource BtnMain}" Tag="&#xE768;" Click="OnVideoPreview">預覽投影片</Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ═══════════ 影片預覽 ═══════════ -->
+        <Grid x:Name="DlgPreview" Style="{StaticResource Overlay}">
+            <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <Viewbox Stretch="Uniform"><local:SlideStage x:Name="Stage"/></Viewbox>
+            <Border Grid.Row="1" Background="{DynamicResource Surface}" Padding="20,10">
+                <Grid>
+                    <TextBlock x:Name="PreviewTitle" Style="{StaticResource Note}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxWidth="280" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <Button x:Name="PreviewPrev" Style="{StaticResource BarBtn}" Background="{DynamicResource Soft}" Tag="&#xE76B;" Click="OnPreviewPrev"/>
+                        <TextBlock x:Name="PreviewCount" Foreground="{DynamicResource Ink}" Width="90" TextAlignment="Center" VerticalAlignment="Center"/>
+                        <Button x:Name="PreviewNext" Style="{StaticResource BarBtn}" Background="{DynamicResource Soft}" Tag="&#xE76C;" Click="OnPreviewNext"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Style="{StaticResource Btn}" Focusable="False" Click="OnPreviewBack">返回設定</Button>
+                        <Button Style="{StaticResource BtnMain}" Focusable="False" Tag="&#xE714;" Click="OnVideoExport">匯出影片</Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ═══════════ 列印／PDF ═══════════ -->
+        <Grid x:Name="DlgPrint" Style="{StaticResource Overlay}">
+            <Viewbox StretchDirection="DownOnly">
+            <Border Style="{StaticResource Card}" Width="880">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="370"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,26,0" RadioButton.Checked="OnPrintOption">
+                        <TextBlock Style="{StaticResource H2}" Text="列印／匯出 PDF"/>
+                        <StackPanel x:Name="VersionBox">
+                            <TextBlock Style="{StaticResource Label}" Text="版本"/>
+                            <Border Background="{DynamicResource Soft}" CornerRadius="13" Margin="0,0,0,14">
+                                <UniformGrid x:Name="VersionPanel" Rows="2">
+                                    <RadioButton Style="{StaticResource Segment}" GroupName="ver" Tag="none" IsChecked="True">一般（不挖空）</RadioButton>
+                                    <RadioButton Style="{StaticResource Segment}" GroupName="ver" Tag="both">學生版＋解答版</RadioButton>
+                                    <RadioButton Style="{StaticResource Segment}" GroupName="ver" Tag="student">學生版</RadioButton>
+                                    <RadioButton Style="{StaticResource Segment}" GroupName="ver" Tag="answer">解答版</RadioButton>
+                                </UniformGrid>
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Label}" Text="紙張"/>
+                        <Border Background="{DynamicResource Soft}" CornerRadius="13" Margin="0,0,0,14">
+                            <UniformGrid x:Name="PaperPanel" Rows="1">
+                                <RadioButton Style="{StaticResource Segment}" GroupName="paper" Tag="A4" IsChecked="True">A4</RadioButton>
+                                <RadioButton Style="{StaticResource Segment}" GroupName="paper" Tag="A3">A3</RadioButton>
+                            </UniformGrid>
+                        </Border>
+                        <TextBlock Style="{StaticResource Label}" Text="方向"/>
+                        <Border Background="{DynamicResource Soft}" CornerRadius="13" Margin="0,0,0,14">
+                            <UniformGrid x:Name="OrientPanel" Rows="1">
+                                <RadioButton Style="{StaticResource Segment}" GroupName="orient" Tag="auto" IsChecked="True">自動</RadioButton>
+                                <RadioButton Style="{StaticResource Segment}" GroupName="orient" Tag="portrait">直向</RadioButton>
+                                <RadioButton Style="{StaticResource Segment}" GroupName="orient" Tag="landscape">橫向</RadioButton>
+                            </UniformGrid>
+                        </Border>
+                        <TextBlock Style="{StaticResource Label}" Text="大小（拼貼可放大，沿虛線裁切後黏合）"/>
+                        <Border Background="{DynamicResource Soft}" CornerRadius="13">
+                            <UniformGrid x:Name="TilePanel" Rows="1">
+                                <RadioButton Style="{StaticResource Segment}" GroupName="tile" Tag="1" IsChecked="True">單頁</RadioButton>
+                                <RadioButton Style="{StaticResource Segment}" GroupName="tile" Tag="2">放大 2 倍</RadioButton>
+                                <RadioButton Style="{StaticResource Segment}" GroupName="tile" Tag="3">3 倍</RadioButton>
+                                <RadioButton Style="{StaticResource Segment}" GroupName="tile" Tag="4">4 倍</RadioButton>
+                            </UniformGrid>
+                        </Border>
+                        <StackPanel Orientation="Horizontal" Margin="-3,24,0,0">
+                            <Button Style="{StaticResource Btn}" Click="OnCloseDialog">取消</Button>
+                            <Button Style="{StaticResource BtnMain}" Tag="&#xE749;" Click="OnPrintNow">列印</Button>
+                            <Button Style="{StaticResource BtnMain}" Tag="&#xE8A5;" Click="OnSavePdf">匯出 PDF</Button>
+                        </StackPanel>
+                    </StackPanel>
+                    <Border Grid.Column="1" Background="{DynamicResource Soft}" CornerRadius="18" Padding="16" Height="540">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                                <Button x:Name="PagePrev" Style="{StaticResource BarBtn}" Tag="&#xE76B;" Click="OnPagePrev"/>
+                                <TextBlock x:Name="PageText" Style="{StaticResource Label}" Margin="10,0" VerticalAlignment="Center"/>
+                                <Button x:Name="PageNext" Style="{StaticResource BarBtn}" Tag="&#xE76C;" Click="OnPageNext"/>
+                            </StackPanel>
+                            <Image x:Name="PageImage" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </Border>
+            </Viewbox>
+        </Grid>
+
+        <!-- ═══════════ 匯出進度 ═══════════ -->
+        <Grid x:Name="DlgProgress" Style="{StaticResource Overlay}">
+            <Border Style="{StaticResource Card}" Width="420">
+                <StackPanel>
+                    <TextBlock x:Name="ProgressText" Style="{StaticResource H2}" FontSize="18" HorizontalAlignment="Center"/>
+                    <ProgressBar x:Name="Progress" Height="12" Minimum="0" Foreground="{DynamicResource Accent}" Background="{DynamicResource Soft}" BorderThickness="0"/>
+                    <Button Style="{StaticResource Btn}" HorizontalAlignment="Center" Margin="0,18,0,0" Click="OnVideoCancel">取消</Button>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ═══════════ AI 提示詞 ═══════════ -->
+        <Grid x:Name="DlgPrompt" Style="{StaticResource Overlay}">
+            <Border Style="{StaticResource Card}" Width="740">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <TextBlock Style="{StaticResource H2}" Margin="0,0,0,4" Text="AI 提示詞"/>
+                    <TextBlock Grid.Row="1" Style="{StaticResource Note}" Margin="0,0,0,12" Text="複製後貼給 AI，把 [ ] 內換成您的對象與主題，再將 AI 的回覆貼到「匯入 MD」。"/>
+                    <TextBox x:Name="PromptText" Grid.Row="2" MaxHeight="440" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Stretch" FontFamily="Consolas, Microsoft JhengHei UI"/>
+                    <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,-3,0">
+                        <Button Style="{StaticResource Btn}" Click="OnCloseDialog">關閉</Button>
+                        <Button Style="{StaticResource BtnMain}" Tag="&#xE8C8;" Click="OnPromptCopy">複製</Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ═══════════ 圖片燈箱 ═══════════ -->
+        <Grid x:Name="DlgLightbox" Style="{StaticResource Overlay}" Background="#D92B2236" Cursor="Hand" MouseLeftButtonDown="OnLightboxDown">
+            <Image x:Name="LightboxImage" Margin="60" Stretch="Uniform" StretchDirection="DownOnly"/>
+            <TextBlock Text="&#xE711;" FontFamily="{StaticResource Icons}" FontSize="22" Foreground="White" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="24"/>
+        </Grid>
+
+        <!-- ═══════════ 詢問 ═══════════ -->
+        <Grid x:Name="DlgAsk" Style="{StaticResource Overlay}">
+            <Border Style="{StaticResource Card}" Width="440">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource H2}" Text="尚未儲存"/>
+                    <TextBlock x:Name="AskText" Style="{StaticResource Label}" FontWeight="Normal" LineHeight="22"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,-3,0">
+                        <Button Style="{StaticResource Btn}" Click="OnAskCancel">取消</Button>
+                        <Button Style="{StaticResource Btn}" Click="OnAskDiscard">不儲存</Button>
+                        <Button x:Name="BtnAskSave" Style="{StaticResource BtnMain}" Click="OnAskSave">儲存</Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ═══════════ 通知 ═══════════ -->
+        <Border x:Name="Toast" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,84,0,0" CornerRadius="18" Padding="22,11" Opacity="0" IsHitTestVisible="False">
+            <TextBlock x:Name="ToastText" FontSize="15" FontWeight="SemiBold" Foreground="#4A3B50" TextWrapping="Wrap" MaxWidth="620"/>
+        </Border>
+    </Grid>
+</Window>
