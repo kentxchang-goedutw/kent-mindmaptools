@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<!--
+Required Notice: Copyright 2026 阿剛老師 (https://kentxchang.blogspot.tw)
+License: PolyForm Noncommercial License 1.0.0  https://polyformproject.org/licenses/noncommercial/1.0.0
+本授權適用於網頁程式；心智圖內容的權利歸製作者所有。
+-->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>剛好系列 心智圖工具</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{font-family:"Segoe UI","Microsoft JhengHei UI","Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;color:var(--ink);background:linear-gradient(135deg,var(--bg1),var(--bg2));-webkit-user-select:none;user-select:none}
+[hidden]{display:none!important}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;padding:0}
+button:disabled{cursor:default;opacity:.38}
+:focus-visible{outline:2px solid var(--subink);outline-offset:2px}
+a{color:inherit;font-weight:600}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.card-shadow{background:var(--surface);box-shadow:0 4px 18px rgba(80,60,90,.16)}
+
+/* 首頁 */
+#home{position:fixed;inset:0;display:flex;overflow:auto;padding:24px}
+#home main{position:relative;margin:auto;text-align:center}
+#home h1{font-size:clamp(26px,5vw,40px);margin:0}
+.blob{position:fixed;border-radius:50%;pointer-events:none}
+.big-row{display:flex;flex-wrap:wrap;justify-content:center;gap:40px;margin:44px 0 36px}
+.big{width:300px;height:270px;border-radius:36px;color:var(--nodeink);font-size:26px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;box-shadow:0 4px 18px rgba(80,60,90,.16);transition:transform .18s}
+.big:hover{transform:translateY(-8px)}
+.big span.disc{width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.65);display:flex;align-items:center;justify-content:center}
+.big svg.i{width:52px;height:52px;stroke-width:1.3}
+.theme-strip{display:inline-block;border-radius:22px;padding:10px 12px;background:var(--surface)}
+.theme-strip .themes{display:flex;flex-wrap:wrap;justify-content:center}
+.note{font-size:13px;color:var(--subink);line-height:1.7}
+.note a{color:var(--ink)}
+.theme{border-radius:14px;padding:8px 10px;margin:3px;border:2px solid transparent;font-size:12.5px;color:var(--ink)}
+.theme:hover,.layout:hover{background:var(--soft)}
+.theme.on,.layout.on{border-color:var(--accent)}
+.dots{display:inline-flex;border-radius:10px;padding:5px 6px;margin-bottom:5px}
+.dots i{width:16px;height:16px;border-radius:50%;margin-left:-3px}
+.dots i:first-child{margin-left:0}
+
+/* 編輯畫面 */
+#edit{position:fixed;inset:0}
+#map{position:absolute;inset:0;overflow:hidden;cursor:grab;touch-action:none}
+#map.pan{cursor:grabbing}
+.world{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+.world>svg{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+.node{position:absolute;display:flex;align-items:center;width:max-content;min-width:44px;border:3px solid transparent;border-radius:13px;padding:6px 13px 7px;font-size:16px;line-height:1.33;color:var(--nodeink);cursor:default}
+.node.d0{border-radius:22px;padding:13px 25px 14px;font-size:24px;font-weight:700}
+.node.d1{font-size:18px;font-weight:600}
+.node.pic{flex-direction:column}
+.node.sel{border-color:var(--ink)}
+.node .t{max-width:340px;overflow-wrap:anywhere;pointer-events:none}
+.node code{font-family:Consolas,"Microsoft JhengHei UI",monospace;background:rgba(255,255,255,.35)}
+.node .icon{width:26px;height:26px;border-radius:8px;margin:-2px 8px -2px -4px;background:rgba(255,255,255,.59);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.node .icon svg.i{width:15px;height:15px}
+.node img.icon{border-radius:9px;margin:3px -4px 6px;background:none}
+.blank::after{content:"";position:absolute;inset:0;border:2px dashed var(--nodeink);border-radius:inherit;pointer-events:none}
+.blank .t{min-width:90px}
+.blank .line{display:flex;align-items:center;pointer-events:none}
+.blank.student,.blank.answer{background:#fff!important}
+.blank.student .t{visibility:hidden}
+.blank.answer .t{color:#C2255C;font-weight:700}
+.ghost{opacity:.75;pointer-events:none}
+.exp{position:absolute;width:22px;height:22px;border-radius:50%;background:var(--surface);border:2px solid var(--line);color:var(--ink);font-size:11px;font-weight:700;line-height:18px;text-align:center;cursor:pointer}
+.mark{position:absolute;pointer-events:none;border:0 solid var(--ink)}
+#editor{position:absolute;border:3px solid var(--accent);border-radius:12px;padding:4px 8px;background:var(--surface);color:var(--ink);max-width:620px;outline:none;-webkit-user-select:text;user-select:text}
+
+#bar{position:absolute;left:18px;top:14px;border-radius:20px;padding:7px;display:flex;max-width:calc(100% - 36px)}
+#bar .items{display:flex;align-items:center}
+#bar.mini .items{display:none}
+.bb{display:flex;align-items:center;gap:7px;border-radius:13px;padding:8px 10px;margin:1px;font-size:14px;white-space:nowrap;border:2px solid transparent;color:var(--ink)}
+.bb:not(:disabled):hover{border-color:var(--accent)}
+.sep{width:2px;height:20px;border-radius:1px;background:var(--line);opacity:.6;margin:0 6px;flex:none}
+#rail{position:absolute;right:18px;top:50%;transform:translateY(-50%);border-radius:24px;padding:9px 8px}
+.rb{display:block;width:66px;margin:6px 0;font-size:12px;color:var(--ink);text-align:center}
+.rb b{display:flex;width:42px;height:42px;margin:0 auto 3px;border-radius:14px;align-items:center;justify-content:center;color:var(--nodeink);transition:transform .12s}
+.rb:not(:disabled):hover b{transform:scale(1.1)}
+#zoom{position:absolute;left:18px;bottom:14px;border-radius:18px;padding:5px;display:flex}
+#z_reset{min-width:62px;justify-content:center}
+#credit{position:absolute;right:20px;bottom:8px;font-size:12px}
+.pop{position:absolute;z-index:5;border:1px solid var(--line);border-radius:20px;padding:8px;background:var(--surface);box-shadow:0 8px 26px rgba(80,60,90,.2);max-width:calc(100vw - 16px)}
+.pop.grid{display:grid;grid-template-columns:1fr 1fr}
+.layout{border-radius:14px;padding:10px 14px;margin:3px;border:2px solid transparent;font-size:13px;color:var(--ink)}
+.layout svg{display:block;width:72px;height:48px;margin:0 auto 7px;fill:var(--accent);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.viewer .edit-only{display:none!important}
+
+[data-mode] #bar,[data-mode] #rail{display:none}
+#workbar{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);border-radius:24px;padding:10px 14px 10px 20px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;width:max-content;max-width:calc(100% - 24px)}
+#workbar b{font-size:14px;margin-right:8px}
+#revealbar{position:absolute;right:24px;top:18px;border-radius:22px;padding:8px 10px;display:flex;align-items:center;gap:4px}
+#p_cols{display:grid;grid-template-columns:344px 1fr;gap:26px}
+#p_view{background:var(--soft);border-radius:18px;padding:16px;display:flex;flex-direction:column;min-height:480px;min-width:0}
+#p_stage{flex:1;position:relative;overflow:hidden}
+#p_stage .sheet{position:absolute;transform-origin:0 0;box-shadow:0 2px 12px rgba(60,40,70,.2)}
+.sheet{position:relative;overflow:hidden;background:#fff;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet .area{position:absolute;overflow:hidden}
+.sheet .cut{position:absolute;border:1px dashed silver}
+.sheet .head{position:absolute;font-size:15px}
+.sheet .tile{position:absolute;font-size:10px}
+#print{display:none}
+@media print{
+  body.printing>*{display:none!important}
+  html:has(body.printing),body.printing{height:auto;overflow:visible;background:#fff}
+  body.printing>#print{display:block!important}
+  #print .sheet{break-after:page;break-inside:avoid}
+  #print .sheet:last-child{break-after:auto}
+}
+
+/* 對話框 */
+.overlay{position:fixed;inset:0;z-index:20;background:rgba(58,46,70,.4);display:flex;padding:18px;overflow:auto}
+.dlg{margin:auto;width:100%;border-radius:26px;padding:26px 28px;background:var(--surface);box-shadow:0 12px 40px rgba(60,40,70,.28)}
+.dlg h2{margin:0 0 14px;font-size:22px}
+.dlg label,.lab{display:block;font-size:14px;font-weight:600;margin:0 0 7px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:13px;padding:8px 14px;font-size:14px;background:var(--soft);color:var(--ink);border:2px solid transparent}
+.btn:not(:disabled):hover{border-color:var(--accent)}
+.btn.main{background:var(--accent);color:var(--nodeink);font-weight:600;padding:8px 20px}
+.btn.main:not(:disabled):hover{border-color:var(--subink)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.row.end{justify-content:flex-end;margin-top:18px}
+.grow{flex:1}
+.field{width:100%;border:2px solid var(--line);border-radius:12px;padding:9px 12px;background:var(--surface);font-size:14px;-webkit-user-select:text;user-select:text}
+.field:focus{outline:none;border-color:var(--accent)}
+textarea.field,pre.field{font-family:Consolas,"Microsoft JhengHei UI","Microsoft JhengHei",monospace;line-height:1.5}
+textarea.field{height:min(290px,40vh);resize:none;display:block}
+pre.field{margin:0;max-height:min(440px,50vh);overflow:auto;white-space:pre-wrap}
+#img_box{background:var(--soft);border-radius:14px;padding:10px;margin-bottom:8px;text-align:center}
+#img_box img{max-width:100%;max-height:190px;display:block;margin:auto}
+#swatches{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#swatches button{width:34px;height:34px;border-radius:50%;border:2px solid var(--line)}
+#swatches button.on{box-shadow:0 0 0 3px var(--accent)}
+#swatches input{width:44px;height:34px;border:2px solid var(--line);border-radius:12px;background:none;padding:2px;cursor:pointer}
+.seg{display:flex;background:var(--soft);border-radius:13px}
+.seg button{flex:1;padding:8px;border-radius:13px;font-size:14px}
+.seg button.on{background:var(--accent);color:var(--nodeink);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--accent)}
+#v_key{background:#23222E;border-radius:13px;padding:10px 14px;font-size:13px;font-weight:600;line-height:1.8}
+#preview{flex-direction:column;padding:0;background:#1b1822}
+#stage{flex:1;min-height:0;width:100%;object-fit:contain}
+#preview footer{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;background:var(--surface);padding:10px 20px}
+#pv_title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+progress{width:100%;height:12px;accent-color:var(--accent)}
+#lightbox{background:rgba(43,34,54,.85);cursor:pointer;padding:40px}
+#lightbox img{margin:auto;max-width:100%;max-height:100%;border-radius:6px}
+#lightbox svg{position:absolute;right:24px;top:24px;width:26px;height:26px;color:#fff}
+
+/* 簡報 */
+#show{position:fixed;inset:0;z-index:15;background:linear-gradient(135deg,var(--bg1),var(--bg2))}
+#show_parent{position:absolute;left:36px;top:30px;max-width:45%;font-size:18px;color:var(--subink)}
+#show_title{position:absolute;inset:110px 5%;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;line-height:1.25;transition:opacity 1.2s ease-in-out;overflow-wrap:anywhere;white-space:pre-line}
+#show .row{position:absolute;right:28px;top:22px}
+.count{min-width:84px;text-align:center;font-size:15px;color:var(--subink)}
+
+#toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:40;max-width:min(620px,90vw);border-radius:18px;padding:11px 22px;font-size:15px;font-weight:600;color:#4A3B50;background:#BFEBCB;opacity:0;pointer-events:none;transition:opacity .3s}
+#toast.err{background:#FFB9B9}
+#toast.on{opacity:1}
+
+@media (max-width:1180px){#bar .bb span{display:none}.sep{margin:0 2px}}
+@media (max-width:900px){#workbar{bottom:76px}#p_cols{grid-template-columns:1fr}#p_view{min-height:340px}}
+@media (max-height:750px),(max-width:600px){.rb{width:40px;margin:5px 0;font-size:0}.rb b{width:36px;height:36px;margin:0 auto}#rail{padding:5px;right:8px;border-radius:18px}}
+@media (max-width:700px){.big-row{gap:18px;margin:28px 0}.big{width:min(300px,84vw);height:170px;gap:12px;font-size:22px}.big span.disc{width:76px;height:76px}.big svg.i{width:36px;height:36px}#bar{left:8px;top:8px}#bar .items{flex-wrap:wrap}#preview footer{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div id="home" hidden>
+  <div class="blob" style="width:420px;height:420px;left:-130px;top:-150px;background:var(--l0);opacity:.35"></div>
+  <div class="blob" style="width:260px;height:260px;right:-60px;top:60px;background:var(--l1);opacity:.4"></div>
+  <div class="blob" style="width:360px;height:360px;right:90px;bottom:-230px;background:var(--l3);opacity:.35"></div>
+  <div class="blob" style="width:170px;height:170px;left:70px;bottom:40px;background:var(--l2);opacity:.45"></div>
+  <main>
+    <h1>剛好系列 心智圖工具</h1>
+    <div class="big-row">
+      <button class="big" id="start_new" style="background:var(--accent)"><span class="disc" data-i="plus"></span>新增心智圖</button>
+      <button class="big" id="start_import" style="background:var(--l0)"><span class="disc" data-i="folder"></span>匯入心智圖 MD 檔</button>
+    </div>
+    <div class="theme-strip"><div class="note">配色模板</div><div class="themes"></div></div>
+    <p class="note" style="margin:24px 0 0">Made by <a href="https://kentxchang.blogspot.tw" target="_blank" rel="noopener">阿剛老師</a><br>
+      <small>© 2026 阿剛老師．本軟體採 <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener">PolyForm Noncommercial 1.0.0</a> 授權，可免費用於非商業用途，禁止商業使用。<br>使用者製作的心智圖內容，權利歸使用者所有。</small></p>
+  </main>
+</div>
+
+<div id="edit" hidden>
+  <div id="map"><div id="world" class="world"></div></div>
+  <div id="bar" class="card-shadow">
+    <button class="bb" id="b_menu" data-i="menu" title="顯示／隱藏選單" aria-label="顯示／隱藏選單"></button>
+    <div class="items">
+      <button class="bb edit-only" id="b_home" data-i="home" title="首頁"><span>首頁</span></button>
+      <div class="sep edit-only"></div>
+      <button class="bb edit-only" id="b_undo" data-i="undo" title="復原（Ctrl+Z）"><span>復原</span></button>
+      <button class="bb edit-only" id="b_redo" data-i="redo" title="重做（Ctrl+Y）"><span>重做</span></button>
+      <div class="sep edit-only"></div>
+      <button class="bb edit-only" id="b_import" data-i="folder" title="匯入 MD"><span>匯入 MD</span></button>
+      <button class="bb edit-only" id="b_prompt" data-i="spark" title="AI 提示詞"><span>AI 提示詞</span></button>
+      <button class="bb edit-only" id="b_export" data-i="share" title="匯出" data-pop="p_export"><span>匯出</span></button>
+      <button class="bb edit-only" id="b_print" data-i="print" title="列印／PDF（Ctrl+P）"><span>列印／PDF</span></button>
+      <button class="bb edit-only" id="b_work" data-i="sheet" title="挑選節點挖空，製作學生版與解答版"><span>學習單</span></button>
+      <div class="sep edit-only"></div>
+      <button class="bb" id="b_layout" data-i="grid" title="切換排列方式" data-pop="p_layout"><span>版型</span></button>
+      <button class="bb" id="b_theme" data-i="palette" title="切換配色" data-pop="p_theme"><span>配色</span></button>
+    </div>
+  </div>
+  <div id="p_export" class="pop" hidden>
+    <button class="bb" id="x_md" data-i="doc">匯出 MD</button>
+    <button class="bb" id="x_html" data-i="globe">下載 HTML</button>
+    <button class="bb" id="x_png" data-i="image">下載 PNG</button>
+  </div>
+  <div id="p_layout" class="pop grid" hidden></div>
+  <div id="p_theme" class="pop grid themes" hidden></div>
+  <div id="rail" class="card-shadow">
+    <button class="rb edit-only" id="r_child" title="新增子節點（Insert）"><b data-i="plus" style="background:var(--l4)"></b>子節點</button>
+    <button class="rb edit-only" id="r_sibling" title="新增同階節點（Enter）"><b data-i="copy" style="background:var(--l2)"></b>同階節點</button>
+    <button class="rb edit-only" id="r_delete" title="刪除節點（Delete）"><b data-i="trash" style="background:var(--accent)"></b>刪除</button>
+    <button class="rb edit-only" id="r_link" title="新增／編輯超連結"><b data-i="link" style="background:var(--l0)"></b>超連結</button>
+    <button class="rb edit-only" id="r_image" title="新增／編輯圖片"><b data-i="image" style="background:var(--l1)"></b>圖片</button>
+    <button class="rb" id="r_reorder" title="切換左右排列／單側排列（僅心智圖版型）"><b data-i="swap" style="background:var(--l3)"></b>左右排列</button>
+    <button class="rb" id="r_toggle" title="展開／收合所有節點"><b data-i="expand" style="background:var(--l4)"></b>展開收合</button>
+    <button class="rb" id="r_show" title="簡報模式"><b data-i="present" style="background:var(--l2)"></b>簡報</button>
+    <button class="rb" id="r_reveal" title="在心智圖上逐層展開分支，畫面自動聚焦"><b data-i="layers" style="background:var(--l1)"></b>逐層展開</button>
+    <button class="rb edit-only" id="r_video" title="匯出投影片影片"><b data-i="video" style="background:var(--l0)"></b>影片</button>
+  </div>
+  <div id="workbar" class="card-shadow" hidden>
+    <b id="w_text"></b>
+    <button class="btn" id="w_random" data-i="shuffle" title="隨機挑選約三成的節點">隨機挖空</button>
+    <button class="btn" id="w_clear" data-i="trash">全部清除</button>
+    <button class="btn main" id="w_print" data-i="print">列印／PDF</button>
+    <button class="btn" id="w_done" data-i="check">完成</button>
+  </div>
+  <div id="revealbar" class="card-shadow" hidden>
+    <button class="btn main" id="v_back" data-i="prev" title="收回上一步（←）" aria-label="收回上一步"></button><span class="count" id="v_count"></span>
+    <button class="btn main" id="v_next" data-i="next" title="展開下一個分支（→ 或空白鍵）" aria-label="展開下一個分支"></button>
+    <button class="btn main" id="v_exit" data-i="close" title="結束（Esc）" aria-label="結束逐層展開"></button>
+  </div>
+  <div id="zoom" class="card-shadow">
+    <button class="bb" id="z_out" data-i="minus" title="縮小" aria-label="縮小"></button>
+    <button class="bb" id="z_reset" title="恢復 100%">100%</button>
+    <button class="bb" id="z_in" data-i="plus" title="放大" aria-label="放大"></button>
+    <button class="bb" id="z_fit" data-i="fit" title="顯示全圖" aria-label="顯示全圖"></button>
+  </div>
+  <div id="credit" class="note">Made by <a href="https://kentxchang.blogspot.tw" target="_blank" rel="noopener">阿剛老師</a></div>
+</div>
+
+<div id="show" hidden>
+  <div id="show_parent"></div><div id="show_title"></div>
+  <div class="row">
+    <button class="btn main" id="s_prev" data-i="prev" aria-label="上一張"></button><span class="count" id="s_count"></span>
+    <button class="btn main" id="s_next" data-i="next" aria-label="下一張"></button>
+    <button class="btn main" id="s_exit" data-i="close" aria-label="結束簡報" title="結束簡報（Esc）"></button>
+  </div>
+</div>
+
+<div class="overlay" id="d_md" hidden><div class="dlg" role="dialog" aria-modal="true" aria-label="匯入心智圖" style="max-width:680px">
+  <h2>匯入心智圖 MD 檔</h2>
+  <div class="row" style="margin-bottom:12px"><button class="btn main" id="md_pick" data-i="doc">選擇 .md 或 .txt 檔案</button><span class="note">或直接把 Markdown 文字貼到下方：</span></div>
+  <input type="file" id="md_file" accept=".md,.txt,.markdown,text/markdown,text/plain" hidden>
+  <textarea class="field" id="md_text" spellcheck="false" aria-label="Markdown 文字"></textarea>
+  <div class="row" style="margin-top:16px"><button class="btn" id="md_prompt" data-i="spark" style="background:var(--l0);color:var(--nodeink)">AI 提示詞</button><span class="grow"></span><button class="btn" data-close>取消</button><button class="btn main" id="md_go">開始匯入</button></div>
+</div></div>
+
+<div class="overlay" id="d_link" hidden><div class="dlg" role="dialog" aria-modal="true" aria-label="設定節點超連結" style="max-width:540px">
+  <h2>設定節點超連結</h2>
+  <label for="link_url">請貼上要連結的網址（留空則清除連結）：</label>
+  <input class="field" id="link_url" placeholder="https://example.com">
+  <div class="row end"><button class="btn" data-close>取消</button><button class="btn main" id="link_save">儲存</button></div>
+</div></div>
+
+<div class="overlay" id="d_image" hidden><div class="dlg" role="dialog" aria-modal="true" aria-label="設定節點圖片" style="max-width:560px">
+  <h2>設定節點圖片</h2>
+  <div class="lab">方式一：選擇本機圖片（自動壓縮並存入心智圖檔案）</div>
+  <div id="img_box"><img id="img_preview" alt="目前的圖片"></div>
+  <input type="file" id="img_file" accept="image/*" hidden>
+  <div class="row" style="margin-bottom:16px"><button class="btn" id="img_pick" data-i="doc">選擇圖片</button><button class="btn" id="img_remove" data-i="trash">移除圖片</button></div>
+  <label for="img_url">方式二：貼上圖片網址（兩者皆留空則清除圖片）</label>
+  <input class="field" id="img_url" placeholder="https://example.com/image.png">
+  <div class="row end"><button class="btn" data-close>取消</button><button class="btn main" id="img_save">儲存</button></div>
+</div></div>
+
+<div class="overlay" id="d_prompt" hidden><div class="dlg" role="dialog" aria-modal="true" aria-label="AI 提示詞" style="max-width:740px">
+  <h2 style="margin-bottom:4px">AI 提示詞</h2>
+  <p class="note" style="margin:0 0 12px">複製後貼給 AI，把 [ ] 內換成您的對象與主題，再將 AI 的回覆貼到「匯入 MD」。</p>
+  <pre class="field" id="prompt_text" tabindex="0"># 任務：生成心智圖 Markdown 語法 (純文字版)
+
+請你扮演一位特定領域的專家，為「[請填入您的對象]」（例如：國小高年級學生、初學者、專業人士等）設計一份關於「[請填入您的主題]」的純文字心智圖。
+
+## 格式要求 (極為重要)：
+
+請你「務必」且「只能」使用以下的 Markdown 格式來生成內容：
+
+1.  **層級結構**：
+    * **根節點 (Root)**：必須使用一個 `#` (H1)。
+    * **主分支**：必須使用兩個 `##` (H2)。
+    * **子分支**：必須使用三個 `###` (H3)。
+    * **孫分支**：必須使用四個 `####` (H4)，以此類推。
+    * (請勿使用 `-` 或 `*` 列表符號來表示層級)。
+
+2.  **限制**：
+    * 每一行就是一個節點。
+    * 內容中**不可以**包含任何超連結 (例如 `[text](url)`) 或圖片 (例如 `![alt](url)`)。
+    * 第一行**必須是** `#` (H1) 根節點。
+
+## 範例結構：
+
+'''markdown
+# 範例主題
+## 重點一
+### 子重點 1.1
+### 子重點 1.2
+## 重點二
+### 子重點 2.1
+### 子重點 2.2
+#### 子重點 2.2.1
+## 重點三
+'''</pre>
+  <div class="row end"><button class="btn" data-close>關閉</button><button class="btn main" id="prompt_copy" data-i="copy">複製</button></div>
+</div></div>
+
+<div class="overlay" id="d_video" hidden><div class="dlg" role="dialog" aria-modal="true" aria-label="匯出投影片影片" style="max-width:520px">
+  <h2>匯出投影片影片</h2>
+  <p class="note" style="margin:0 0 16px">將心智圖轉為逐頁投影片影片：H1／H2 各為單張標題頁，H3 + H4 合為一頁內容頁，文字逐行淡入出現。</p>
+  <div class="lab">背景顏色</div>
+  <div id="swatches"></div>
+  <label for="v_sec" style="margin-top:16px">每頁顯示時間：<span id="v_sec_text">6</span> 秒</label>
+  <input type="range" id="v_sec" min="2" max="20" step="0.5" value="6">
+  <div class="lab" style="margin-top:14px">字體大小</div>
+  <div class="seg" id="v_size"><button data-v="1" class="on">預設</button><button data-v="1.3">較大</button><button data-v="1.6">最大</button></div>
+  <div class="lab" style="margin-top:16px">文字配色</div>
+  <div id="v_key"><span style="color:#FFD700">■ H1 根節點</span>　<span style="color:#64B5F6">■ H2 主分支</span>　<span style="color:#81C784">■ H3 子分支</span>　<span style="color:#EEE">■ H4 細節</span></div>
+  <div class="row end"><button class="btn" data-close>取消</button><button class="btn main" id="v_preview" data-i="present">預覽投影片</button></div>
+</div></div>
+
+<div class="overlay" id="preview" hidden>
+  <canvas id="stage" width="1920" height="1080"></canvas>
+  <footer>
+    <div class="note" id="pv_title"></div>
+    <div class="row" style="justify-content:center"><button class="btn" id="pv_prev" data-i="prev" aria-label="上一頁"></button><span class="count" id="pv_count"></span><button class="btn" id="pv_next" data-i="next" aria-label="下一頁"></button></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn" id="pv_back">返回設定</button><button class="btn main" id="pv_export" data-i="video">匯出影片</button></div>
+  </footer>
+</div>
+
+<div class="overlay" id="d_print" hidden><div class="dlg" role="dialog" aria-modal="true" aria-label="列印／PDF" style="max-width:900px">
+  <div id="p_cols">
+    <div>
+      <h2>列印／PDF</h2>
+      <div id="p_verbox"><div class="lab">版本</div><div class="seg" id="p_ver" style="margin-bottom:14px;flex-wrap:wrap"><button data-v="none" style="flex-basis:45%">一般（不挖空）</button><button data-v="both" style="flex-basis:45%">學生版＋解答版</button><button data-v="student" style="flex-basis:45%">學生版</button><button data-v="answer" style="flex-basis:45%">解答版</button></div></div>
+      <div class="lab">紙張</div><div class="seg" id="p_paper" style="margin-bottom:14px"><button data-v="A4">A4</button><button data-v="A3">A3</button></div>
+      <div class="lab">方向</div><div class="seg" id="p_orient" style="margin-bottom:14px"><button data-v="auto">自動</button><button data-v="portrait">直向</button><button data-v="landscape">橫向</button></div>
+      <div class="lab">大小（拼貼可放大，沿虛線裁切後黏合）</div><div class="seg" id="p_tile" style="margin-bottom:14px"><button data-v="1">單頁</button><button data-v="2">2 倍</button><button data-v="3">3 倍</button><button data-v="4">4 倍</button></div>
+      <p class="note" style="margin:0">要存成 PDF，請在列印視窗的「印表機」或「目的地」選「另存為 PDF」。紙張和方向請與這裡相同，縮放維持 100%。</p>
+      <div class="row" style="margin-top:18px"><button class="btn" data-close>取消</button><button class="btn main" id="p_go" data-i="print">列印／存成 PDF</button></div>
+    </div>
+    <div id="p_view"><div id="p_stage"></div>
+      <div class="row" style="justify-content:center;margin-top:10px"><button class="btn" id="p_prev" data-i="prev" aria-label="上一頁"></button><span class="note" id="p_count"></span><button class="btn" id="p_next" data-i="next" aria-label="下一頁"></button></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="overlay" id="d_progress" hidden><div class="dlg" role="dialog" aria-modal="true" aria-label="匯出影片" style="max-width:420px;text-align:center">
+  <h2 id="pg_text" style="font-size:18px"></h2><progress id="pg_bar" value="0"></progress>
+  <p class="note">錄製期間請保持此分頁在最前面，完成後會自動下載</p>
+  <button class="btn" id="pg_cancel">取消</button>
+</div></div>
+
+<div class="overlay" id="d_ask" hidden><div class="dlg" role="dialog" aria-modal="true" aria-label="尚未匯出" style="max-width:460px">
+  <h2>尚未匯出</h2><div id="ask_text" style="font-size:14px;line-height:1.7"></div>
+  <div class="row end"><button class="btn" id="ask_cancel">取消</button><button class="btn" id="ask_drop">不保留</button><button class="btn main" id="ask_save">先匯出 MD</button></div>
+</div></div>
+
+<div class="overlay" id="lightbox" hidden><img alt="大圖預覽"><svg class="i" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></div>
+<div id="toast" role="status"></div>
+<div id="print"></div>
+
+<!-- 下載的 HTML 會把心智圖內容放在這裡；有內容時本頁以檢視模式開啟 -->
+<script type="application/json" id="mindmap-data"></script>
+<script>
+'use strict';
+const SOURCE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;   // 下載 HTML 時以本頁原始碼為範本，須在改動畫面前取得
+const $ = id => document.getElementById(id);
+const EMBEDDED = $('mindmap-data').textContent.trim(), VIEWER = EMBEDDED !== '';
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+// ── 圖示 ────────────────────────────────────────────────
+const ICONS = {
+  menu: 'M4 7h16M4 12h16M4 17h16', home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', fit: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
+  folder: 'M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', share: 'M12 15V4M8 8l4-4 4 4M5 13v6h14v-6',
+  spark: 'M11 4l1.8 5.2L18 11l-5.2 1.8L11 18l-1.8-5.2L4 11l5.2-1.8zM19 16v4M17 18h4', grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  palette: 'M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.6-2.2-.4-1.3.4-2.3 1.9-2.3H18a3 3 0 0 0 3-3C21 7.500 17 3 12 3zM7.500 12h.01M9.500 7.800h.01M14.500 7.800h.01',
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
+  link: 'M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1',
+  image: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9h.01', swap: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4', expand: 'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7',
+  present: 'M3 4h18v12H3zM12 16v4M8 20h8M10 7.500l5 2.500-5 2.500z', video: 'M3 6h12v12H3zM15 11l6-4v10l-6-4z', prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7',
+  undo: 'M8 5L4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3', redo: 'M16 5l4 4-4 4M20 9H10a6 6 0 0 0 0 12h3', print: 'M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z',
+  sheet: 'M5 3h14v18H5zM8 8h3M13 8h3M8 12.500h8M8 17h5', layers: 'M12 4l9 5-9 5-9-5zM3 14l9 5 9-5', shuffle: 'M3 7h4l9 10h5M3 17h4l3-3.300M13 10.300L16 7h5M18 4l3 3-3 3M18 14l3 3-3 3', check: 'M5 12l5 5L19 7',
+  close: 'M5 5l14 14M19 5L5 19', globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18', doc: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
+};
+const svgIcon = name => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
+document.querySelectorAll('[data-i]').forEach(e => e.insertAdjacentHTML('afterbegin', svgIcon(e.dataset.i)));
+
+// ── 配色（與 Windows 版 Themes.cs 相同）──────────────────
+const THEMES = [
+  ['繽紛馬卡龍', '#FFF7F4', '#F1F3FF', '#FFFFFF', '#FBEFF3', '#57485C', '#8A7A8F', '#F9B4C6', '#4A3B50', '#D8C7DC', ['#BDE3F2', '#FFDFAF', '#C5EBCF', '#DCCEF7', '#FFCBBE']],
+  ['草莓牛奶', '#FFF6F7', '#FFEAF0', '#FFFFFF', '#FFEFF3', '#6A434F', '#9C7480', '#F7A8B8', '#57323E', '#EFC3CE', ['#FFC9D4', '#FFE3D3', '#F9D5E8', '#FFD9D9', '#FBE7C6']],
+  ['開心果抹茶', '#F9FBF2', '#EAF4E6', '#FFFFFF', '#EFF6EA', '#445441', '#75866F', '#B5DBA6', '#35452F', '#C3D8B8', ['#CFE9BF', '#F4EDBB', '#BFE6D3', '#E1EBB3', '#F3DFC1']],
+  ['薰衣草', '#FAF7FF', '#EEEAFB', '#FFFFFF', '#F3EEFC', '#4E4568', '#82789C', '#C9B6F2', '#40365A', '#D2C6EC', ['#DDD0F8', '#F5D0EA', '#CBD9FA', '#E9DDF9', '#FADBDD']],
+  ['海鹽蘇打', '#F4FBFD', '#E4F1FA', '#FFFFFF', '#EAF5FA', '#3C5264', '#6C8496', '#A3D5EC', '#2E4455', '#B9D6E4', ['#BFE4F4', '#C4EDE3', '#D0DBF8', '#FBEBC4', '#CDEBF0']],
+  ['檸檬蜜桃', '#FFFBF0', '#FFF0E4', '#FFFFFF', '#FFF4E6', '#62503F', '#917C69', '#FFCBA0', '#503F2F', '#EDD2B6', ['#FFEBA8', '#FFD2C2', '#E3ECB5', '#FFDDA8', '#F9CFD3']],
+  ['星夜馬卡龍', '#332E45', '#25263A', '#3F3953', '#4E4765', '#F3ECF8', '#BDB2CC', '#F4AFC4', '#3A2F45', '#7B7096', ['#A9D8EC', '#FCD9A0', '#B4E2C2', '#CDBDF2', '#FABFB0']],
+].map(([name, bg1, bg2, surface, soft, ink, subink, accent, nodeink, line, levels]) => ({ name, bg1, bg2, surface, soft, ink, subink, accent, nodeink, line, levels }));
+let theme = THEMES[0];
+
+function applyTheme(name, remember) {
+  theme = THEMES.find(t => t.name === name) || theme;
+  const st = document.documentElement.style;
+  for (const k of ['bg1', 'bg2', 'surface', 'soft', 'ink', 'subink', 'accent', 'nodeink', 'line']) st.setProperty('--' + k, theme[k]);
+  theme.levels.forEach((c, i) => st.setProperty('--l' + i, c));
+  document.querySelectorAll('.theme').forEach(b => b.classList.toggle('on', b.title === theme.name));
+  if (remember && !VIEWER) try { localStorage.setItem('mindmapTheme', theme.name); } catch (e) { /* 無法記憶時僅本次有效 */ }
+  if (root) render();
+}
+
+// ── 節點文字的 Markdown 行內語法 ─────────────────────────
+const MARKS = ['**', '__', '~~', '*', '_'];
+const isWord = c => /[\p{L}\p{N}]/u.test(c);
+
+function findClose(s, open, mark) {
+  const from = open + mark.length, word = mark[0] === '_';
+  if (from >= s.length || /\s/.test(s[from]) || (word && open > 0 && isWord(s[open - 1]))) return -1;
+  for (let e = from + 1; e + mark.length <= s.length; e++) {
+    if (!s.startsWith(mark, e) || /[\s\\]/.test(s[e - 1])) continue;
+    if (mark.length === 1 && s[e + 1] === mark) { e++; continue; }
+    if (word && e + mark.length < s.length && isWord(s[e + mark.length])) continue;
+    return e;
+  }
+  return -1;
+}
+
+function parseInline(s, style = {}, out = []) {
+  const st = { ...style }; let buf = '', i = 0, m;
+  const flush = () => { if (buf) out.push({ ...st, text: buf }); buf = ''; };
+  const at = re => { re.lastIndex = i; return (m = re.exec(s)); };
+  while (i < s.length) {
+    if (at(/\\([!-\/:-@\[-`{-~])/y)) { buf += m[1]; i += 2; continue; }
+    if (at(/&(#\d+|#x[0-9a-f]+|[a-z]\w*);/iy)) { const t = el('textarea'); t.innerHTML = m[0]; buf += t.value; i += m[0].length; continue; }
+    if (at(/<(\/?)([a-z][a-z0-9]*)(\s[^>]*)?\/?>/iy)) {
+      const on = !m[1], tag = m[2].toLowerCase(); flush();
+      if (tag === 'br') buf += '\n';
+      else if (tag === 'b' || tag === 'strong') st.bold = on;
+      else if (tag === 'i' || tag === 'em') st.italic = on;
+      else if (tag === 's' || tag === 'del') st.strike = on;
+      else if (tag === 'code') st.code = on;
+      i += m[0].length; continue;
+    }
+    if (at(/!?\[([^\]]*)\]\(([^)]*)\)/y)) { const len = m[0].length, inner = m[1]; flush(); parseInline(inner, st, out); i += len; continue; }
+    if (at(/`([^`]+)`/y)) { flush(); out.push({ ...st, code: true, text: m[1] }); i += m[0].length; continue; }
+    const mark = MARKS.find(x => s.startsWith(x, i));
+    if (mark) {
+      const e = findClose(s, i, mark);
+      if (e > 0) {
+        flush();
+        parseInline(s.slice(i + mark.length, e), { ...st, [mark === '~~' ? 'strike' : mark.length === 2 ? 'bold' : 'italic']: true }, out);
+        i = e;
+      } else buf += mark;
+      i += mark.length; continue;
+    }
+    buf += s[i++];
+  }
+  flush();
+  return out;
+}
+const plain = s => parseInline(s).map(x => x.text).join('');
+
+// ── 節點與檔案（格式與 Windows 版 MapFile.cs 相同）───────
+const META = '<' + '!-- mindmap-tool ';
+const LAYOUTS = ['Mind', 'Org', 'Outline', 'Timeline'];
+const newNode = text => ({ text: text || '新節點', link: null, image: null, expanded: true, left: false, blank: false, children: [], parent: null });
+function add(p, n, index = -1) { n.parent = p; p.children.splice(index < 0 ? p.children.length : index, 0, n); return n; }
+function remove(n) { n.parent.children.splice(n.parent.children.indexOf(n), 1); n.parent = null; }
+function all(n, out = []) { out.push(n); n.children.forEach(c => all(c, out)); return out; }
+const depth = n => { let d = 0; while (n.parent) { d++; n = n.parent; } return d; };
+const isInside = (n, p) => { for (; n; n = n.parent) if (n === p) return true; return false; };
+const onLeft = n => { if (n === root) return false; while (n.parent !== root) n = n.parent; return n.left; };
+
+/** 設定節點文字；若含 [文字](網址) 或 ![文字](圖片) 則轉為節點的連結／圖片。 */
+function setText(n, text) {
+  text = text.replace(/\s*[\r\n]+\s*/g, ' ').trim();
+  const m = /(!?)\[([^\]]*)\]\(([^)]*)\)/.exec(text);
+  if (m) {
+    const url = m[3].trim();
+    if (url && !n.link && !n.image) n[m[1] ? 'image' : 'link'] = url;
+    text = text.slice(0, m.index) + m[2] + text.slice(m.index + m[0].length);
+  }
+  n.text = text.trim();
+}
+
+function parseMarkdown(md) {
+  const r = newNode('Root'); r.layout = 'Mind';
+  const stack = [[1, r]]; let any = false, meta = null, m;
+  for (const line of md.replace(/^﻿/, '').split(/\r?\n/)) {
+    let level, text;
+    if ((m = /^(#+)\s+(.*)/.exec(line))) { level = m[1].length; text = m[2]; }
+    else if (line.startsWith(META)) { meta = line; continue; }
+    else if ((m = /^-\s+(.*)/.exec(line))) { level = 4; text = m[1]; }
+    else if ((m = /^(\s*)\*\s+(.*)/.exec(line))) { level = Math.floor(m[1].length / 2) + 1; text = m[2]; }
+    else continue;
+    if (level === 1 && !any) { setText(r, text); any = true; continue; }
+    any = true; level = Math.max(level, 2);
+    while (stack[stack.length - 1][0] >= level) stack.pop();
+    const n = add(stack[stack.length - 1][1], newNode()); setText(n, text); stack.push([level, n]);
+  }
+  if (!any) throw new Error('找不到任何節點。Markdown 需以「# 標題」的格式表示層級。');
+  let themeName = null;
+  if (meta) try {
+    const d = JSON.parse(meta.slice(META.length, meta.lastIndexOf('--' + '>'))), list = all(r);
+    themeName = d.theme;
+    if (LAYOUTS.includes(d.layout)) r.layout = d.layout;
+    if (d.count === list.length) {   // 檔案被外部改過節點數時，只套用配色與版型
+      d.left.forEach(i => { list[i].left = true; });
+      d.collapsed.forEach(i => { list[i].expanded = false; });
+      (d.blank || []).forEach(i => { list[i].blank = true; });   // 學習單挖空位置：本頁不使用，保留給 Windows 版
+    }
+  } catch (e) { /* 附註只影響外觀，毀損時仍可開啟內容 */ }
+  return { root: r, theme: themeName };
+}
+
+const safeUrl = u => u.trim().replace(/[\s()"'<>]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'));
+
+function toSaveText() {
+  const list = all(root), pick = f => list.flatMap((n, i) => f(n) ? [i] : []);
+  const lines = list.map(n => {
+    let t = n.text.replace(/\r/g, '').replace(/\n/g, '<br>');
+    const url = n.image || n.link;
+    if (url) t = `${n.image ? '!' : ''}[${t.replace(/\\\]/g, '&#93;').replace(/\]/g, '&#93;')}](${safeUrl(url)})`;
+    return '#'.repeat(depth(n) + 1) + ' ' + t;
+  });
+  const meta = { count: list.length, theme: theme.name, layout: root.layout, left: pick(n => n.left && n.parent === root), collapsed: pick(n => !n.expanded), blank: pick(n => n.blank) };
+  return lines.join('\n') + '\n\n' + META + JSON.stringify(meta).replace(/[<>]/g, c => '\\u00' + c.charCodeAt(0).toString(16)) + ' --' + '>\n';
+}
+
+// ── 版面（排版規則與 Windows 版 MindView.cs／MindLayouts.cs 相同）──
+const H_GAP = 52, V_GAP = 16, INDENT = 36, TRUNK = 18, ORG_X = 26, ORG_Y = 48, AXIS = 46;
+const map = $('map'), world = $('world');
+let root = null, selected = null, dirty = false, expandAll = false;
+let mode = '';         // ''：編輯；'work'：學習單挑選；'reveal'：逐層展開
+let blankMode = '';    // 挖空節點的呈現：''、mark（挑選時）、student、answer
+let boxes = new Map(), links = [], blankNo = new Map();
+const view = { s: 1, x: 0, y: 0 };
+
+const readOnly = () => VIEWER || mode !== '';
+const isOpen = n => n.expanded || expandAll || (n === root && mode !== 'reveal');   // 逐層展開由根節點開始
+const shown = n => isOpen(n) ? n.children : [];
+const visible = (n, out = []) => { out.push(n); shown(n).forEach(c => visible(c, out)); return out; };
+const sum = (list, f) => list.reduce((a, x) => a + f(x), 0);
+
+function arrangeMind() {
+  root.x = -root.w / 2; root.y = -root.h / 2;
+  const measure = n => { const k = shown(n); k.forEach(measure); n.th = Math.max(n.h, k.length ? sum(k, c => c.th) + V_GAP * (k.length - 1) : 0); };
+  const place = (list, left, edge, cy) => {
+    let y = cy - (sum(list, c => c.th) + V_GAP * Math.max(0, list.length - 1)) / 2;
+    for (const c of list) {
+      c.x = left ? edge - H_GAP - c.w : edge + H_GAP; c.y = y + (c.th - c.h) / 2;
+      place(shown(c), left, left ? c.x : c.x + c.w, c.y + c.h / 2);
+      y += c.th + V_GAP;
+    }
+  };
+  for (const left of [false, true]) { const side = root.children.filter(c => c.left === left); side.forEach(measure); place(side, left, left ? root.x : root.x + root.w, 0); }
+}
+
+// 組織圖中，子節點都沒有下一層時改為直向垂掛，避免整張圖過寬
+const hangs = n => n !== root && n.children.length > 1 && n.children.every(c => !c.children.length);
+// 時間軸的主分支依序上下交錯
+const above = n => { while (n.parent !== root) n = n.parent; return root.children.indexOf(n) % 2 === 0; };
+const inRow = n => n !== root && (root.layout === 'Org' ? !hangs(n.parent) : root.layout === 'Timeline' && n.parent === root);
+const rowGap = c => c.parent === root ? 18 : 11;
+
+function measureOutline(n) {
+  n.tw = n.w; n.th = n.h;
+  for (const c of shown(n)) { measureOutline(c); n.tw = Math.max(n.tw, INDENT + c.tw); n.th += rowGap(c) + c.th; }
+}
+function placeOutline(n, x, y) {
+  n.x = x; n.y = y; y += n.h;
+  for (const c of shown(n)) { placeOutline(c, x + INDENT, y + rowGap(c)); y += rowGap(c) + c.th; }
+}
+function measureOrg(n) {
+  const k = shown(n);
+  if (hangs(n) || !k.length) return measureOutline(n);
+  k.forEach(measureOrg); n.tw = Math.max(n.w, sum(k, c => c.tw) + ORG_X * (k.length - 1));
+}
+function placeOrg(n, left, y) {
+  const k = shown(n);
+  if (hangs(n) || !k.length) return placeOutline(n, left, y);
+  let x = left + (n.tw - sum(k, c => c.tw) - ORG_X * (k.length - 1)) / 2;
+  for (const c of k) { placeOrg(c, x, y + n.h + ORG_Y); x += c.tw + ORG_X; }
+  const z = k[k.length - 1], center = (k[0].x + k[0].w / 2 + z.x + z.w / 2) / 2;
+  n.x = Math.max(left, Math.min(left + n.tw - n.w, center - n.w / 2)); n.y = y;
+}
+function placeTimeline() {
+  root.x = 0; root.y = -root.h / 2;
+  let axis = root.w + AXIS; const side = { true: axis, false: axis };
+  const half = Math.max(0, ...shown(root).map(n => n.h / 2));   // 細節一律避開最高的主分支
+  for (const n of shown(root)) {
+    const up = above(n); measureOutline(n);
+    const x = Math.max(axis, side[up]); n.x = x; n.y = -n.h / 2;
+    let y = up ? -half - (n.th - n.h) : half;
+    for (const c of shown(n)) {
+      if (up) { placeOutline(c, x + INDENT, y); y += c.th + rowGap(c); }
+      else { y += rowGap(c); placeOutline(c, x + INDENT, y); y += c.th; }
+    }
+    axis = x + n.w + AXIS; side[up] = x + n.tw + ORG_X;
+  }
+}
+
+/** 圓角折線 */
+function elbow(...p) {
+  let d = `M${p[0]}`;
+  for (let i = 1; i < p.length - 1; i++) {
+    const a = [p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]], b = [p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]];
+    const la = Math.hypot(...a), lb = Math.hypot(...b), r = Math.min(10, la / 2, lb / 2);
+    if (r < .5) { d += `L${p[i]}`; continue; }
+    d += `L${p[i][0] - a[0] / la * r},${p[i][1] - a[1] / la * r}Q${p[i]} ${p[i][0] + b[0] / lb * r},${p[i][1] + b[1] / lb * r}`;
+  }
+  return d + `L${p[p.length - 1]}`;
+}
+const outerX = (n, left) => left ? n.x : n.x + n.w;
+
+function makeLink(n) {
+  const p = n.parent, line = { color: theme.line, width: 3 };
+  if (root.layout === 'Mind') {
+    const left = onLeft(n), ax = p === root ? 0 : outerX(p, left) + (left ? 4 : -4), ay = p.y + p.h / 2;
+    const bx = left ? n.x + n.w - 4 : n.x + 4, by = n.y + n.h / 2, mid = (outerX(p, left) + bx) / 2;
+    return { ...line, d: `M${ax},${ay}C${mid},${ay} ${mid},${by} ${bx},${by}` };
+  }
+  if (inRow(n) && root.layout === 'Org') {
+    const px = p.x + p.w / 2, cx = n.x + n.w / 2, mid = p.y + p.h + ORG_Y * .58;
+    return { ...line, d: elbow([px, p.y + p.h - 4], [px, mid], [cx, mid], [cx, n.y + 4]) };
+  }
+  if (inRow(n)) {   // 時間軸：由前一個節點連到這裡，最後一個再延伸出箭頭
+    const i = p.children.indexOf(n), prev = i ? p.children[i - 1] : p, x = n.x + n.w;
+    let d = `M${prev.x + prev.w - 6},0H${n.x + 6}`;
+    if (i === p.children.length - 1) d += `M${x - 6},0H${x + 36}M${x + 25},-11L${x + 36},0L${x + 25},11`;
+    return { d, color: theme.accent, width: 6 };
+  }
+  const up = root.layout === 'Timeline' && p.parent === root && above(p);
+  return { ...line, d: elbow([p.x + TRUNK, up ? p.y + 4 : p.y + p.h - 4], [p.x + TRUNK, n.y + n.h / 2], [n.x + 4, n.y + n.h / 2]) };
+}
+
+function expanderAt(n) {
+  if (root.layout === 'Mind') return [onLeft(n) ? n.x - 19 : n.x + n.w - 3, n.y + n.h / 2 - 11];
+  if (root.layout === 'Timeline' && n.parent === root && above(n)) return [n.x + TRUNK - 11, n.y - 19];
+  return [root.layout === 'Org' && !hangs(n) ? n.x + n.w / 2 - 11 : n.x + TRUNK - 11, n.y + n.h - 3];
+}
+
+// ── 繪製 ────────────────────────────────────────────────
+const images = new Map();   // 網址 → { state, w, h }
+const pics = new WeakMap(); // 節點 → 已載入的 <img>，重畫時沿用避免閃爍
+
+function thumbOf(n) {
+  let i = images.get(n.image);
+  if (!i) {
+    images.set(n.image, i = { state: 'loading' });
+    const im = new Image();
+    im.onload = () => { i.state = 'ok'; i.w = im.naturalWidth || 190; i.h = im.naturalHeight || 130; renderWhenIdle(); };
+    im.onerror = () => { i.state = 'bad'; };
+    im.src = n.image;
+  }
+  return i.state === 'ok' ? i : null;   // 載入前或失敗時先顯示圖示
+}
+function renderWhenIdle() { if (editor || drag) setTimeout(renderWhenIdle, 300); else if (root) render(); }
+
+function makeBox(n) {
+  const d = depth(n), b = el('div', `node d${Math.min(d, 2)}`), thumb = n.image && thumbOf(n);
+  b.style.background = d ? theme.levels[(d - 1) % 5] : theme.accent;
+  if (thumb) {
+    let im = pics.get(n);
+    if (!im || im.dataset.src !== n.image) { im = new Image(); im.src = im.dataset.src = n.image; im.draggable = false; pics.set(n, im); }
+    const k = Math.min(1, 190 / thumb.w, 130 / thumb.h);
+    im.className = 'icon'; im.alt = ''; im.title = '點一下看大圖';
+    im.style.width = Math.max(24, thumb.w * k) + 'px'; im.style.height = Math.max(24, thumb.h * k) + 'px';
+    b.classList.add('pic'); b.append(im);
+  } else if (n.link || n.image) {
+    const i = el('span', 'icon'); i.title = n.image ? '檢視圖片' : n.link; i.innerHTML = svgIcon(n.image ? 'image' : 'link'); b.append(i);
+  }
+  const t = el('div', 't');
+  for (const s of parseInline(n.text)) {
+    let e = document.createTextNode(s.text);
+    for (const [k, tag] of [['code', 'code'], ['strike', 'del'], ['italic', 'em'], ['bold', 'strong']]) if (s[k]) { const w = el(tag); w.append(e); e = w; }
+    t.append(e);
+  }
+  t.style.whiteSpace = 'pre-wrap';
+  const no = blankNo.get(n);
+  if (no) { const line = el('div', 'line', `(${no})\u00a0`); line.append(t); b.append(line); b.classList.add('blank', blankMode); } else b.append(t);
+  return b;
+}
+
+function render() {
+  world.textContent = ''; boxes = new Map(); links = [];
+  blankNo = new Map(blankMode ? all(root).filter(n => n.blank).map((n, i) => [n, i + 1]) : []);
+  const list = visible(root);
+  for (const n of list) { const b = makeBox(n); b._node = n; boxes.set(n, b); world.append(b); }
+  for (const [n, b] of boxes) { n.w = b.offsetWidth; n.h = b.offsetHeight; }
+  if (root.layout === 'Mind') arrangeMind();
+  else {
+    if (root.layout === 'Org') { measureOrg(root); placeOrg(root, 0, 0); }
+    else if (root.layout === 'Outline') { measureOutline(root); placeOutline(root, 0, 0); }
+    else placeTimeline();
+    const dx = root.x + root.w / 2, dy = root.y + root.h / 2;   // 根節點中心固定在原點，編輯時畫面才不會跳動
+    for (const n of list) { n.x -= dx; n.y -= dy; }
+  }
+  links = list.filter(n => n !== root).map(makeLink);
+  world.insertAdjacentHTML('afterbegin', `<svg>${links.map(l => `<path d="${l.d}" fill="none" stroke="${l.color}" stroke-width="${l.width}" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</svg>`);
+  for (const [n, b] of boxes) {
+    b.style.left = n.x + 'px'; b.style.top = n.y + 'px';
+    if (n === root || !n.children.length || expandAll) continue;
+    const e = el('div', 'exp', n.expanded ? '–' : n.children.length), [x, y] = expanderAt(n);
+    e.title = n.expanded ? '收合' : '展開'; e._toggle = n; e.style.left = x + 'px'; e.style.top = y + 'px'; world.append(e);
+  }
+  if (selected) boxes.get(selected)?.classList.add('sel');
+  $('r_reorder').disabled = root.layout !== 'Mind';
+  document.querySelectorAll('.layout').forEach(b => b.classList.toggle('on', b.dataset.v === root.layout));
+}
+
+// ── 視野 ────────────────────────────────────────────────
+const insetsNow = () => {   // 工具列佔用的邊界
+  const small = map.clientWidth < 700, box = (l, t, r, b) => ({ l, t, r, b });
+  if (mode === 'work') return small ? box(14, 20, 14, 190) : box(40, 40, 40, 120);
+  if (mode === 'reveal') return small ? box(14, 80, 14, 70) : box(80, 90, 80, 70);
+  return small ? box(14, $('bar').offsetHeight + 28, 66, 70) : box(40, 110, 140, 50);
+};
+let camera = 0;
+function setView(v) { Object.assign(view, v); world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.s})`; $('z_reset').textContent = Math.round(view.s * 100) + '%'; }
+
+function bounds() {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const n of boxes.keys()) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + n.w); y1 = Math.max(y1, n.y + n.h); }
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+function frame(b, min, max) {
+  const i = insetsNow(), w = Math.max(1, map.clientWidth - i.l - i.r), h = Math.max(1, map.clientHeight - i.t - i.b), s = Math.max(min, Math.min(max, w / b.w, h / b.h));
+  return { s, x: i.l + w / 2 - s * (b.x + b.w / 2), y: i.t + h / 2 - s * (b.y + b.h / 2) };
+}
+function fitMatrix(whole) {
+  const b = bounds(); if (whole) return frame(b, .1, 1.6);
+  if (root.layout !== 'Outline') return frame(b, .35, 1);
+  const v = frame(b, .7, 1), i = insetsNow();   // 樹狀目錄通常很長：維持可閱讀的大小並從頂端開始
+  if (b.h * v.s > map.clientHeight - i.t - i.b) v.y = i.t - b.y * v.s;
+  return v;
+}
+function stopCamera() { cancelAnimationFrame(camera); }
+function moveCamera(to) {
+  stopCamera(); const from = { ...view }, t0 = performance.now();
+  const tick = now => {
+    const t = Math.min(1, Math.max(0, (now - t0) / 650)), k = t * t * (3 - 2 * t), L = p => from[p] + (to[p] - from[p]) * k;
+    setView({ s: L('s'), x: L('x'), y: L('y') });
+    if (t < 1) camera = requestAnimationFrame(tick);
+  };
+  camera = requestAnimationFrame(tick);
+}
+function zoomAt(px, py, f) {
+  stopCamera(); const s = Math.max(.1, Math.min(5, view.s * f)), k = s / view.s;
+  setView({ s, x: px - (px - view.x) * k, y: py - (py - view.y) * k });
+}
+function bringIntoSight(n) {
+  const l = n.x * view.s + view.x, t = n.y * view.s + view.y, r = l + n.w * view.s, b = t + n.h * view.s, W = map.clientWidth - insetsNow().r + 10, H = map.clientHeight - 30;
+  setView({ x: view.x + (l < 14 ? 14 - l : r > W ? W - r : 0), y: view.y + (t < insetsNow().t - 10 ? insetsNow().t - 10 - t : b > H ? H - b : 0) });
+}
+
+// ── 節點操作 ────────────────────────────────────────────
+function select(n) { boxes.get(selected)?.classList.remove('sel'); selected = n; boxes.get(n)?.classList.add('sel'); if (current && mode !== 'reveal') current.sel = all(root).indexOf(n); }
+
+// 復原／重做：保存整棵樹的快照（圖片字串共用，不會重複佔用記憶體）
+let undoList = [], redoList = [], current = null, justAdded = null;   // justAdded：剛新增、尚未命名的節點，新增與命名合為一步
+function cloneTree(n, parent = null) { const c = { ...n, parent }; c.children = n.children.map(x => cloneTree(x, c)); return c; }
+const sameTree = (a, b) => ['text', 'link', 'image', 'expanded', 'left', 'blank', 'layout'].every(k => a[k] === b[k]) && a.children.length === b.children.length && a.children.every((c, i) => sameTree(c, b.children[i]));
+const capture = () => ({ root: cloneTree(root), sel: all(root).indexOf(selected) });
+function updateUndo() { $('b_undo').disabled = !undoList.length; $('b_redo').disabled = !redoList.length; updateWork(); }
+function resetUndo() { undoList = []; redoList = []; current = root && capture(); justAdded = null; updateUndo(); }
+
+/** 內容變更後呼叫；merge 表示併入上一步。 */
+function edited(merge) {
+  render(); justAdded = null;
+  if (VIEWER || sameTree(root, current.root)) return;
+  if (!merge) { undoList.push(current); if (undoList.length > 200) undoList.shift(); }
+  redoList = []; current = capture(); dirty = true; updateUndo();
+}
+function travel(from, to) {
+  commitEdit(); if (!from.length || drag) return;
+  to.push(current); current = from.pop(); justAdded = null;
+  const relayout = current.root.layout !== root.layout;
+  root = cloneTree(current.root); selected = all(root)[current.sel] || null; keepSelectionVisible(); render(); stopCamera();
+  if (relayout) setView(fitMatrix()); else if (selected && !mode) bringIntoSight(selected);
+  dirty = true; updateUndo();
+}
+const undo = () => travel(undoList, redoList), redo = () => travel(redoList, undoList);
+function keepSelectionVisible() { for (let p = selected?.parent; p; p = p.parent) if (!isOpen(p)) selected = p; }
+
+function afterAdd(n) { selected = n; edited(); justAdded = n; stopCamera(); bringIntoSight(n); beginEdit(); }
+function addChild() {
+  commitEdit(); const p = selected, n = newNode();
+  // 與原程式相同：根節點的新分支會自動平衡左右
+  if (p === root) n.left = p.children.length > 1 && p.children.filter(c => !c.left).length > p.children.filter(c => c.left).length;
+  add(p, n); p.expanded = true; afterAdd(n);
+}
+function addSibling() {
+  commitEdit(); const s = selected, n = newNode();
+  if (s === root) return;
+  n.left = s.left; add(s.parent, n, s.parent.children.indexOf(s) + 1); afterAdd(n);
+}
+function deleteSelected() {
+  cancelEdit(); const s = selected;
+  if (s === root) return;
+  selected = s.parent; remove(s); edited();
+}
+function toggle(n) { if (n === root || !n.children.length) return; n.expanded = !n.expanded; keepSelectionVisible(); edited(); }
+
+function setLayout(layout) {
+  commitEdit(); if (layout === root.layout) return;
+  const old = positions(); root.layout = layout; edited(); slide(old); moveCamera(fitMatrix());
+}
+const positions = () => new Map([...boxes.keys()].map(n => [n, [n.x, n.y]]));
+/** 原有節點由舊位置滑到新位置，其餘（新節點、連線）淡入。 */
+function slide(old) {
+  for (const e of world.children) {
+    const n = e._node, p = old.get(n);
+    e.animate(p ? [{ transform: `translate(${p[0] - n.x}px,${p[1] - n.y}px)` }, { transform: 'none' }] : [{ opacity: 0 }, { opacity: 1 }], { duration: 650, easing: 'ease-in-out' });
+  }
+}
+
+// ── 文字編輯 ────────────────────────────────────────────
+let editor = null, editing = null;
+function beginEdit() {
+  commitEdit();
+  if (readOnly() || !selected || !boxes.has(selected)) return;
+  const n = editing = selected, picture = boxes.get(n).classList.contains('pic'), w = Math.max(n.w, 170);
+  editor = el('input'); editor.id = 'editor'; editor.value = n.text; editor.setAttribute('aria-label', '節點文字');
+  const h = picture ? 40 : n.h;
+  Object.assign(editor.style, { fontSize: [24, 18, 16][Math.min(depth(n), 2)] + 'px', width: Math.min(620, w) + 'px', height: h + 'px', left: (root.layout === 'Mind' && onLeft(n) ? n.x + n.w - w : n.x) + 'px', top: n.y + n.h - h + 'px' });
+  editor.onkeydown = e => {
+    e.stopPropagation();
+    if (e.isComposing) return;   // 注音等輸入法選字中的 Enter 不結束編輯
+    if (e.key === 'Enter') { e.preventDefault(); commitEdit(); } else if (e.key === 'Escape') cancelEdit();
+  };
+  const grow = () => { if (editor.scrollWidth > editor.clientWidth) editor.style.width = Math.min(620, editor.scrollWidth + 12) + 'px'; };
+  editor.oninput = grow; editor.onblur = commitEdit;
+  world.append(editor); editor.focus({ preventScroll: true }); editor.select(); grow();
+}
+function commitEdit() {
+  if (!editor) return;
+  const n = editing, text = editor.value.trim(); cancelEdit();
+  if (text && text !== n.text) { setText(n, text); edited(n === justAdded); }
+}
+function cancelEdit() { if (!editor) return; const e = editor; editor = editing = null; e.onblur = null; e.remove(); }
+
+// ── 滑鼠與觸控 ──────────────────────────────────────────
+let drag = null, pan = null, pinch = 0, lastTap = { n: null, t: 0 };
+const fingers = new Map();
+const toMap = e => { const r = map.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const toWorld = ([x, y]) => [(x - view.x) / view.s, (y - view.y) / view.s];
+
+map.addEventListener('mousedown', e => { if (e.target !== editor) e.preventDefault(); });   // 避免拖曳時選取文字或讓輸入框失焦
+map.addEventListener('pointerdown', e => {
+  if (e.target === editor || e.button) return;
+  stopCamera();
+  const hit = e.target, box = hit.closest('.node'), at = toMap(e);
+  const n = box?._node, icon = hit.closest('.icon'), ex = hit._toggle;   // 完成編輯會重畫，因此先記下點到的對象
+  commitEdit(); map.setPointerCapture(e.pointerId); fingers.set(e.pointerId, at);
+  if (fingers.size === 2) { endDrag(); pan = null; const [a, b] = [...fingers.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); return; }
+  if (ex) { if (mode === 'reveal') revealToggle(ex); else toggle(ex); return; }
+  if (!n) { if (!mode) select(null); pan = at; map.classList.add('pan'); return; }
+  if (!mode) select(n);
+  const w = toWorld(at); drag = { n, icon: !!icon, start: at, off: [w[0] - n.x, w[1] - n.y], ghost: null, target: null };
+});
+map.addEventListener('pointermove', e => {
+  if (!fingers.has(e.pointerId)) return;
+  const at = toMap(e), before = fingers.get(e.pointerId); fingers.set(e.pointerId, at);
+  if (fingers.size === 2) {
+    const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    setView({ x: view.x + (at[0] - before[0]) / 2, y: view.y + (at[1] - before[1]) / 2 });
+    if (pinch && d) zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d / pinch);
+    pinch = d; return;
+  }
+  if (pan) { setView({ x: view.x + at[0] - pan[0], y: view.y + at[1] - pan[1] }); pan = at; }
+  else if (drag && (drag.ghost || Math.hypot(at[0] - drag.start[0], at[1] - drag.start[1]) >= 5)) moveDrag(at);
+});
+map.addEventListener('pointerup', e => {
+  if (!fingers.delete(e.pointerId)) return;
+  pan = null; map.classList.remove('pan');
+  const d = drag; if (!d) return;
+  if (d.ghost) { drop(); return; }
+  endDrag();
+  if (mode === 'work') { d.n.blank = !d.n.blank; edited(); return; }
+  if (d.icon) { if (d.n.image) openLightbox(d.n.image); else openLink(d.n.link); return; }
+  if (mode === 'reveal') { revealToggle(d.n); return; }
+  const now = performance.now();
+  if (lastTap.n === d.n && now - lastTap.t < 400) { lastTap.n = null; beginEdit(); } else lastTap = { n: d.n, t: now };
+});
+map.addEventListener('pointercancel', e => { fingers.delete(e.pointerId); pan = null; map.classList.remove('pan'); endDrag(); });
+map.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = toMap(e); zoomAt(x, y, e.ctrlKey ? Math.exp(-Math.max(-25, Math.min(25, e.deltaY)) * .01) : e.deltaY > 0 ? .9 : 1.1); }, { passive: false });
+
+function endDrag() { if (!drag) return; drag.ghost?.remove(); drag.mark?.remove(); drag = null; }
+
+function moveDrag(at) {
+  const d = drag, n = d.n;
+  if (readOnly()) { drag = null; pan = at; map.classList.add('pan'); return; }   // 唯讀時由節點拖曳也是平移
+  if (n === root) return;
+  if (!d.ghost) { pics.delete(n); d.ghost = makeBox(n); d.ghost.classList.add('ghost'); d.mark = el('div', 'mark'); world.append(d.mark, d.ghost); }
+  const p = toWorld(at), x = p[0] - d.off[0], y = p[1] - d.off[1];
+  d.ghost.style.left = x + 'px'; d.ghost.style.top = y + 'px'; d.y = y;
+  if (root.layout === 'Mind') findMindDrop(x, y); else findLayoutDrop(p);
+}
+
+/** 沿用原程式的規則：同側、位於內側且距離最近的節點成為新的父節點。 */
+function findMindDrop(x, y) {
+  const d = drag, n = d.n; let best = Infinity; d.target = null; d.left = x + n.w / 2 < 0;
+  const cy = y + n.h / 2, inner = d.left ? x + n.w : x;
+  for (const t of boxes.keys()) {
+    if (isInside(t, n) || (t !== root && onLeft(t) !== d.left)) continue;
+    const gap = d.left ? t.x - inner : inner - t.x - t.w, dist = gap + Math.abs(cy - t.y - t.h / 2);
+    if (gap > 0 && dist < best) { best = dist; d.target = t; }
+  }
+  if (!d.target) { d.mark.textContent = ''; return; }
+  const t = d.target;
+  d.mark.innerHTML = `<svg style="overflow:visible;position:absolute;width:1px;height:1px"><line x1="${outerX(t, d.left)}" y1="${t.y + t.h / 2}" x2="${inner}" y2="${cy}" stroke="${theme.ink}" stroke-width="3" stroke-dasharray="6 6"/></svg>`;
+}
+
+/** 其他版型：放在節點中間成為子節點，放在前後邊緣則插入同階。 */
+function findLayoutDrop([px, py]) {
+  const d = drag, dist = n => Math.hypot(Math.max(0, n.x - px, px - n.x - n.w), Math.max(0, n.y - py, py - n.y - n.h));
+  let near = null; for (const n of boxes.keys()) if (!isInside(n, d.n) && (!near || dist(n) < dist(near))) near = n;
+  const row = inRow(near), t = near === root ? .5 : row ? (px - near.x) / near.w : (py - near.y) / near.h, child = t >= .3 && t <= .7;
+  let r = [near.x - 4, near.y - 4, near.w + 8, near.h + 8]; d.before = null;
+  if (child) d.target = near;
+  else {
+    const first = shown(near).find(c => c !== d.n);
+    if (t > .7 && !row && first) { d.target = near; d.before = first; }   // 下方緊接著自己的子節點，視為插到第一個子節點之前
+    else {
+      d.target = near.parent; const list = near.parent.children.filter(c => c !== d.n);
+      d.before = t < .3 ? near : list[list.indexOf(near) + 1] || null;
+    }
+    r = row ? [t < .3 ? near.x - 14 : near.x + near.w + 8, near.y - 4, 6, near.h + 8] : [near.x, t < .3 ? near.y - 8 : near.y + near.h + 2, near.w, 6];
+  }
+  Object.assign(d.mark.style, { left: r[0] + 'px', top: r[1] + 'px', width: r[2] + 'px', height: r[3] + 'px', background: child ? 'none' : theme.ink, borderWidth: child ? '3px' : 0, borderRadius: child ? (near === root ? '24px' : '15px') : '3px' });
+}
+
+function drop() {
+  const d = drag, n = d.n, t = d.target; endDrag();
+  if (!t) return;
+  remove(n);
+  if (root.layout === 'Mind') {
+    const next = t.children.filter(c => (t !== root || c.left === d.left) && boxes.has(c) && c.y > d.y).sort((a, b) => a.y - b.y)[0];
+    n.left = d.left; add(t, n, next ? t.children.indexOf(next) : -1);
+  } else add(t, n, d.before ? t.children.indexOf(d.before) : -1);
+  t.expanded = true; edited();
+}
+
+// ── 鍵盤 ────────────────────────────────────────────────
+function goTo(n) { if (n) { select(n); stopCamera(); bringIntoSight(n); } }
+function neighbor(n, step) {
+  if (n === root) return null;
+  const list = n.parent.children.filter(c => onLeft(c) === onLeft(n) || root.layout !== 'Mind'); return list[list.indexOf(n) + step];
+}
+function moveMind(key) {
+  const s = selected;
+  if (key === 'ArrowUp' || key === 'ArrowDown') {
+    const step = key === 'ArrowUp' ? -1 : 1; let t = neighbor(s, step);
+    if (!t && s !== root) { const p = neighbor(s.parent, step), k = p ? shown(p) : []; t = step < 0 ? k[k.length - 1] : k[0]; }
+    return goTo(t);
+  }
+  const left = key === 'ArrowLeft';
+  if (s !== root && onLeft(s) !== left) return goTo(s.parent);
+  const k = shown(s).filter(c => onLeft(c) === left); goTo(k[Math.floor((k.length - 1) / 2)]);
+}
+function moveInLayout(key) {
+  const s = selected, kids = shown(s);
+  if (root.layout === 'Org' && (key === 'ArrowUp' || key === 'ArrowDown')) {
+    const hung = s !== root && hangs(s.parent);
+    if (key === 'ArrowUp') goTo((hung && neighbor(s, -1)) || s.parent);
+    else if (kids.length) goTo(hangs(s) ? kids[0] : kids[Math.floor((kids.length - 1) / 2)]);
+    else if (hung) goTo(neighbor(s, 1));
+    return;
+  }
+  const hor = key === 'ArrowLeft' || key === 'ArrowRight', fwd = key === 'ArrowRight' || key === 'ArrowDown'; let best = null, score = Infinity;
+  for (const n of boxes.keys()) {
+    const ahead = hor ? (fwd ? n.x - s.x - s.w : s.x - n.x - n.w) : (fwd ? n.y - s.y - s.h : s.y - n.y - n.h);
+    if (n === s || ahead < 0) continue;
+    const v = ahead + 3 * (hor ? Math.max(0, n.y - s.y - s.h, s.y - n.y - n.h) : Math.max(0, n.x - s.x - s.w, s.x - n.x - n.w));
+    if (v < score) { score = v; best = n; }
+  }
+  goTo(best || (key === 'ArrowLeft' ? s.parent : key === 'ArrowRight' ? kids[0] : null));
+}
+
+document.addEventListener('keydown', e => {
+  if (dialogs.length) return dialogKey(e);
+  if (!$('show').hidden) return showKey(e);
+  if (mode === 'reveal') return revealKey(e);
+  if (e.key === 'Escape') closePops();
+  if ($('edit').hidden || editor || e.altKey) return;
+  const ctrl = e.ctrlKey || e.metaKey, letter = e.key.toLowerCase();   // Mac 使用 Command 鍵
+  if (ctrl && !VIEWER && (letter === 'z' || letter === 'y')) { e.preventDefault(); if (letter === 'y' || e.shiftKey) redo(); else undo(); return; }
+  if (ctrl && !VIEWER && letter === 'p') { e.preventDefault(); openPrint(); return; }
+  if (mode === 'work') { if (e.key === 'Escape') setWork(false); return; }
+  if (!selected || e.shiftKey || (ctrl && e.key !== 'Enter')) return;
+  if (document.activeElement.closest('button,a') && (e.key === 'Enter' || e.key === ' ')) return;   // 以 Tab 操作按鈕時保留原本行為
+  const k = e.key;
+  if (k.startsWith('Arrow')) (root.layout === 'Mind' ? moveMind : moveInLayout)(k);
+  else if (k === ' ') toggle(selected);
+  else if (VIEWER) return;
+  else if (k === 'Insert' || (k === 'Enter' && ctrl)) addChild();
+  else if (k === 'Enter') addSibling();
+  else if (k === 'F2') beginEdit();
+  else if (k === 'Delete' || k === 'Backspace') deleteSelected();   // Mac 鍵盤的 delete 是 Backspace
+  else return;
+  e.preventDefault();
+});
+
+// ── 對話框、選單與通知 ───────────────────────────────────
+const dialogs = [];
+let focusBefore = null;
+function openDialog(id, focus) {
+  closePops(); if (!dialogs.length) focusBefore = document.activeElement;
+  $('toast').classList.remove('on');
+  dialogs.push(id); $(id).hidden = false; $(id).style.zIndex = 20 + dialogs.length;
+  $('home').inert = $('edit').inert = true;
+  (focus || $(id).querySelector('button,input'))?.focus();
+}
+function closeDialog(id) {
+  const i = dialogs.indexOf(id); if (i < 0) return;
+  dialogs.splice(i, 1); $(id).hidden = true;
+  if (!dialogs.length) { $('home').inert = $('edit').inert = false; focusBefore?.focus({ preventScroll: true }); }
+}
+document.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => closeDialog(b.closest('.overlay').id); });
+
+function dialogKey(e) {
+  const top = dialogs[dialogs.length - 1];
+  if (top === 'preview' && /^Arrow/.test(e.key)) { e.preventDefault(); stepPreview(e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1); }
+  else if (e.key === 'Escape') ({ preview: backToVideo, d_progress: () => {}, d_ask: () => $('ask_cancel').click() }[top] || (() => closeDialog(top)))();
+  else if (e.key === 'Enter' && !e.isComposing && e.target.id === 'link_url') { e.preventDefault(); $('link_save').click(); }
+  else if (e.key === 'Enter' && !e.isComposing && e.target.id === 'img_url') { e.preventDefault(); $('img_save').click(); }
+}
+
+let toastTimer;
+function notify(text, err) {
+  const t = $('toast'); t.textContent = text; t.className = err ? 'on err' : 'on';
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), err ? 5000 : 3000);
+}
+
+function closePops() { document.querySelectorAll('.pop').forEach(p => { p.hidden = true; }); }
+document.querySelectorAll('[data-pop]').forEach(b => {
+  b.onclick = () => {
+    const p = $(b.dataset.pop), open = p.hidden; closePops(); if (!open) return;
+    p.hidden = false; const r = b.getBoundingClientRect();
+    p.style.left = Math.max(8, Math.min(r.left, innerWidth - p.offsetWidth - 8)) + 'px'; p.style.top = r.bottom + 14 + 'px';
+  };
+});
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.pop,[data-pop]')) closePops(); }, true);
+
+let lightboxAt = 0;
+function openLightbox(url) { $('lightbox').querySelector('img').src = url; openDialog('lightbox'); lightboxAt = performance.now(); }
+$('lightbox').onclick = () => { if (performance.now() - lightboxAt > 350) closeDialog('lightbox'); };   // 開圖時的同一次點擊或連點不關閉
+
+function openLink(url) {
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) url = 'https://' + url;
+  if (!/^(https?|mailto):/i.test(url)) return notify('不支援的連結類型：' + url, true);
+  window.open(url, '_blank', 'noopener');
+}
+
+// ── 開始、匯入與匯出 ─────────────────────────────────────
+const mapTitle = () => plain(root.text).replace(/\n/g, ' ').trim();
+
+function showMap(r, unsaved) {
+  cancelEdit(); root = selected = r; dirty = unsaved;
+  $('home').hidden = true; $('edit').hidden = false;
+  render(); stopCamera(); setView(fitMatrix()); resetUndo();
+}
+
+/** 有未匯出的內容時先詢問；回傳是否可以繼續。 */
+function confirmLeave() {
+  commitEdit(); if (!root || !dirty) return Promise.resolve(true);
+  $('ask_text').textContent = `「${mapTitle()}」有尚未匯出的變更，離開後就會消失。要先匯出成 MD 檔保存嗎？`;
+  openDialog('d_ask', $('ask_save'));
+  return new Promise(done => {
+    const end = ok => { closeDialog('d_ask'); done(ok); };
+    $('ask_cancel').onclick = () => end(false); $('ask_drop').onclick = () => end(true); $('ask_save').onclick = () => { exportMd(); end(true); };
+  });
+}
+addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+
+async function newMap() { if (await confirmLeave()) showMap(Object.assign(newNode('中心主題'), { layout: 'Mind' }), false); }
+async function goHome() {
+  if (!await confirmLeave()) return;
+  root = selected = null; dirty = false; resetUndo(); $('edit').hidden = true; $('home').hidden = false;
+}
+async function importText(text, unsaved) {
+  let r; try { r = parseMarkdown(text); } catch (e) { return notify(e.message, true); }
+  if (!await confirmLeave()) return;
+  $('md_text').value = ''; closeDialog('d_md'); root = null;
+  if (r.theme) applyTheme(r.theme, true);
+  showMap(r.root, unsaved); notify('已匯入：' + mapTitle());
+}
+const openImport = () => { commitEdit(); openDialog('d_md', $('md_pick')); };
+const openPrompt = () => { commitEdit(); openDialog('d_prompt', $('prompt_copy')); };
+$('start_new').onclick = newMap; $('start_import').onclick = $('b_import').onclick = openImport;
+$('b_home').onclick = goHome; $('b_menu').onclick = () => { closePops(); $('bar').classList.toggle('mini'); };
+$('b_prompt').onclick = $('md_prompt').onclick = openPrompt;
+$('md_pick').onclick = () => $('md_file').click();
+$('md_file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const text = await f.text(); e.target.value = ''; importText(text, false);
+};
+$('md_go').onclick = () => { const t = $('md_text').value; if (t.trim()) importText(t, true); else notify('請貼上文字或選擇檔案', true); };
+$('prompt_copy').onclick = async () => {
+  const box = $('prompt_text');
+  try { await navigator.clipboard.writeText(box.textContent); }
+  catch (e) { getSelection().selectAllChildren(box); if (!document.execCommand('copy')) return notify('複製失敗，請手動選取複製。', true); getSelection().removeAllRanges(); }
+  notify('提示詞已複製！');
+};
+
+function download(blob, ext) {
+  const a = el('a'), url = URL.createObjectURL(blob); a.href = url;
+  a.download = (mapTitle().replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').slice(0, 80) || 'mindmap') + ext;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 8000);
+}
+function exportMd() { commitEdit(); download(new Blob([toSaveText()], { type: 'text/markdown;charset=utf-8' }), '.md'); dirty = false; notify('Markdown 已匯出！'); }
+function toHtml() {
+  const title = mapTitle().replace(/[&<>]/g, c => `&#${c.charCodeAt(0)};`), data = JSON.stringify(toSaveText()).replace(/</g, '\\u003c');
+  return SOURCE.replace(/<title>[^<]*<\/title>/, () => `<title>${title}</title>`).replace(/(<script type="application\/json" id="mindmap-data">)(<\/script>)/, (m, a, b) => a + data + b);
+}
+$('x_md').onclick = () => { closePops(); exportMd(); };
+$('x_html').onclick = () => { closePops(); commitEdit(); download(new Blob([toHtml()], { type: 'text/html;charset=utf-8' }), '.html'); notify('HTML 已下載！'); };
+$('x_png').onclick = async () => {
+  closePops(); commitEdit(); notify('正在產生圖片…');
+  try {
+    const { canvas, missing } = await drawPng(), blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+    if (!blob) throw new Error('圖片太大');
+    download(blob, '.png'); notify(missing ? 'PNG 已下載；有網路圖片因來源網站限制無法放入' : 'PNG 圖片已下載！', missing);
+  } catch (e) { notify('下載失敗：' + e.message, true); }
+};
+
+/** 以全部展開的版面逐一畫到 canvas（2 倍解析度、四周留白 50）。 */
+async function drawPng() {
+  const pictures = new Map();
+  await Promise.all([...new Set(all(root).map(n => n.image).filter(Boolean))].map(url => new Promise(done => {
+    const im = new Image(); if (!url.startsWith('data:')) im.crossOrigin = 'anonymous';
+    im.onload = () => { pictures.set(url, im); done(); }; im.onerror = done; im.src = url;
+  })));
+  const saved = { ...view }, canvas = el('canvas'), ctx = canvas.getContext('2d'); let missing = false;
+  expandAll = true;
+  try {
+    render(); stopCamera(); setView({ s: 1, x: 0, y: 0 });
+    const b = bounds(), W = b.w + 100, H = b.h + 100, k = Math.min(2, 16000 / Math.max(W, H), Math.sqrt(2.4e8 / (W * H)));
+    canvas.width = Math.round(W * k); canvas.height = Math.round(H * k);
+    const g = ctx.createLinearGradient(0, 0, canvas.width, canvas.height); g.addColorStop(0, theme.bg1); g.addColorStop(1, theme.bg2);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(k, 0, 0, k, (50 - b.x) * k, (50 - b.y) * k);
+    ctx.lineCap = ctx.lineJoin = 'round';
+    const pill = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
+    for (const l of links) { ctx.strokeStyle = l.color; ctx.lineWidth = l.width; ctx.stroke(new Path2D(l.d)); }
+    const o = world.getBoundingClientRect();
+    for (const [n, box] of boxes) {
+      const cs = getComputedStyle(box), icon = box.querySelector('.icon');
+      ctx.fillStyle = cs.backgroundColor; pill(n.x, n.y, n.w, n.h, parseFloat(cs.borderTopLeftRadius)); ctx.fill();
+      if (icon) {
+        const r = icon.getBoundingClientRect(), x = r.left - o.left, y = r.top - o.top, im = pictures.get(n.image);
+        ctx.save(); pill(x, y, r.width, r.height, icon.tagName === 'IMG' ? 9 : 8);
+        if (icon.tagName === 'IMG' && im) { ctx.clip(); ctx.drawImage(im, x, y, r.width, r.height); }
+        else {
+          if (n.image) missing = true;
+          ctx.fillStyle = 'rgba(255,255,255,.59)'; ctx.fill();
+          ctx.translate(x + r.width / 2 - 7.5, y + r.height / 2 - 7.5); ctx.scale(.625, .625); ctx.strokeStyle = theme.nodeink; ctx.lineWidth = 1.7; ctx.stroke(new Path2D(ICONS[n.image ? 'image' : 'link']));
+        }
+        ctx.restore();
+      }
+      drawText(ctx, box.querySelector('.t'), o);
+    }
+  } finally { expandAll = false; render(); setView(saved); }
+  return { canvas, missing };
+}
+
+/** 依瀏覽器實際的換行位置，逐段把文字畫到 canvas。 */
+function drawText(ctx, box, o) {
+  const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), range = document.createRange();
+  for (let t; (t = walk.nextNode());) {
+    const cs = getComputedStyle(t.parentNode), runs = []; let i = 0;
+    for (const ch of t.data) {
+      range.setStart(t, i); range.setEnd(t, i += ch.length);
+      const r = range.getClientRects()[0], run = runs[runs.length - 1]; if (!r || ch === '\n') continue;
+      if (run && Math.abs(run.top - r.top) < 2) { run.text += ch; run.right = r.right; } else runs.push({ text: ch, left: r.left, right: r.right, top: r.top, h: r.height });
+    }
+    ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    for (const r of runs) {
+      const m = ctx.measureText(r.text), x = r.left - o.left, y = r.top - o.top, w = r.right - r.left;
+      if (t.parentNode.closest('code')) { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x, y, w, r.h); }
+      ctx.fillStyle = theme.nodeink;
+      ctx.fillText(r.text, x, y + (r.h + m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2);
+      if (t.parentNode.closest('del')) ctx.fillRect(x, y + r.h * .55, w, 1.5);
+    }
+  }
+}
+
+// ── 工具列 ──────────────────────────────────────────────
+// 以滑鼠點按鈕時不取走焦點，之後的 Enter、空白鍵才會作用在節點上
+for (const id of ['bar', 'rail', 'zoom', 'workbar', 'revealbar', 'p_export', 'p_layout', 'p_theme']) $(id).addEventListener('mousedown', e => e.preventDefault());
+
+const zoomBy = f => { commitEdit(); zoomAt(map.clientWidth / 2, map.clientHeight / 2, f); };   // 以畫面中央為準
+$('z_in').onclick = () => zoomBy(1.2); $('z_out').onclick = () => zoomBy(1 / 1.2); $('z_reset').onclick = () => zoomBy(1 / view.s);
+$('z_fit').onclick = () => { commitEdit(); moveCamera(fitMatrix(true)); };
+
+function needNode(rootMessage) {
+  commitEdit();
+  if (!selected) { notify('請先選取一個節點', true); return false; }
+  if (selected === root && rootMessage) { notify(rootMessage, true); return false; }
+  return true;
+}
+$('r_child').onclick = () => { if (needNode()) addChild(); };
+$('r_sibling').onclick = () => { if (needNode('根節點無法新增同階')) addSibling(); };
+$('r_delete').onclick = () => { if (needNode('無法刪除根節點')) deleteSelected(); };
+$('r_toggle').onclick = () => {
+  commitEdit(); const list = all(root).filter(n => n !== root && n.children.length), expand = !list.some(n => n.expanded);
+  list.forEach(n => { n.expanded = expand; }); keepSelectionVisible(); edited(); notify(expand ? '已展開所有節點' : '已收合所有節點');
+};
+$('r_reorder').onclick = () => {
+  commitEdit(); const c = root.children; if (c.length < 2) return notify('至少需要2個二階節點才能重新排列', true);
+  const split = !c.some(x => x.left); c.forEach((x, i) => { x.left = split && i >= Math.ceil(c.length / 2); });
+  edited(); notify(split ? '已切換為左右排列' : '已恢復單側排列');
+};
+$('r_link').onclick = () => { if (needNode('根節點無法設定超連結')) { $('link_url').value = selected.link || ''; openDialog('d_link', $('link_url')); } };
+$('link_save').onclick = () => {
+  const url = $('link_url').value.trim(); closeDialog('d_link');
+  if (url && selected.image) return notify('此節點已有圖片，無法新增超連結', true);
+  selected.link = url || null; edited();
+};
+
+let embedded = null;   // 本機圖片的 data URI
+function setEmbedded(uri) { embedded = uri; $('img_box').hidden = $('img_remove').hidden = !uri; if (uri) $('img_preview').src = uri; else $('img_preview').removeAttribute('src'); }
+$('r_image').onclick = () => {
+  if (!needNode('根節點無法設定圖片')) return;
+  const cur = selected.image || '', data = cur.startsWith('data:');
+  $('img_url').value = data ? '' : cur; setEmbedded(data ? cur : null); openDialog('d_image', $('img_pick'));
+};
+$('img_pick').onclick = () => $('img_file').click();
+$('img_remove').onclick = () => setEmbedded(null);
+$('img_file').onchange = e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const url = URL.createObjectURL(f), im = new Image();
+  im.onerror = () => { URL.revokeObjectURL(url); notify('圖片解析失敗，請改用其他圖片檔案', true); };
+  im.onload = () => {   // 等比例縮到 800px 以內並轉為 JPEG（品質 82）
+    const k = Math.min(1, 800 / Math.max(im.naturalWidth, im.naturalHeight)), c = el('canvas'), g = c.getContext('2d');
+    c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url); setEmbedded(c.toDataURL('image/jpeg', .82)); $('img_url').value = '';
+  };
+  im.src = url;
+};
+$('img_save').onclick = () => {
+  const url = $('img_url').value.trim() || embedded; closeDialog('d_image');
+  if (url && selected.link) return notify('此節點已有超連結，無法新增圖片', true);
+  selected.image = url || null; edited();
+};
+
+// ── 模式切換、逐層展開與學習單 ──────────────────────────
+$('b_undo').onclick = undo; $('b_redo').onclick = redo;
+function setMode(m) {
+  closePops(); mode = m; if (m) document.body.dataset.mode = m; else delete document.body.dataset.mode;
+  $('workbar').hidden = m !== 'work'; $('revealbar').hidden = m !== 'reveal';
+}
+
+let beforeReveal = null;   // 展開的是副本，結束後回到原本的心智圖
+$('r_reveal').onclick = () => {
+  commitEdit(); if (!root.children.length) return notify('請先新增節點', true);
+  beforeReveal = { root, selected, view: { ...view } };
+  root = cloneTree(root); all(root).forEach(n => { n.expanded = false; });
+  setMode('reveal'); reveal(root);
+};
+function exitReveal() { const b = beforeReveal; setMode(''); root = b.root; selected = b.selected; render(); stopCamera(); setView(b.view); }
+const setOpen = (n, open) => { if (open) n.expanded = true; else all(n).forEach(x => { x.expanded = false; }); };
+
+/** 依目前的展開狀態重畫，畫面移到 focus 與其子節點。 */
+function reveal(focus) {
+  const old = positions(); selected = focus; render(); slide(old);
+  const list = [focus, ...shown(focus)], x = Math.min(...list.map(n => n.x)), y = Math.min(...list.map(n => n.y));
+  moveCamera(frame({ x, y, w: Math.max(...list.map(n => n.x + n.w)) - x, h: Math.max(...list.map(n => n.y + n.h)) - y }, .45, 1.7));
+  const parents = all(root).filter(n => n.children.length), open = parents.filter(n => n.expanded).length;
+  $('v_count').textContent = `${open} / ${parents.length}`; $('v_back').disabled = !open; $('v_next').disabled = open === parents.length;
+}
+// 依前序逐一展開；收回時取最後展開的分支，因此手動點開後仍可接續
+function revealNext() { const n = all(root).find(x => x.children.length && !x.expanded); if (!n) return moveCamera(fitMatrix(true)); setOpen(n, true); reveal(n); }
+function revealBack() { const n = all(root).filter(x => x.children.length && x.expanded).pop(); if (n) { setOpen(n, false); reveal(n.parent || n); } }
+function revealToggle(n) { if (n.children.length) setOpen(n, !n.expanded); reveal(n); }
+function revealKey(e) {
+  const k = e.key;
+  if (['ArrowRight', 'ArrowDown', ' ', 'PageDown'].includes(k)) revealNext(); else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(k)) revealBack();
+  else if (k === 'Home') moveCamera(fitMatrix(true)); else if (k === 'Escape') exitReveal(); else return;
+  e.preventDefault();
+}
+$('v_next').onclick = revealNext; $('v_back').onclick = revealBack; $('v_exit').onclick = exitReveal;
+
+const hasBlank = () => all(root).some(n => n.blank);
+function updateWork() { if (root) $('w_text').textContent = `學習單：已挖空 ${all(root).filter(n => n.blank).length} 格`; }
+function setWork(on) {
+  commitEdit(); setMode(on ? 'work' : ''); expandAll = on; blankMode = on ? 'mark' : ''; keepSelectionVisible(); render(); stopCamera(); setView(fitMatrix()); updateWork();
+}
+$('b_work').onclick = () => { setWork(true); if (!hasBlank()) notify('點選要挖空的節點，再點一次可取消'); };
+$('w_done').onclick = () => setWork(false);
+$('w_clear').onclick = () => { all(root).forEach(n => { n.blank = false; }); edited(); };
+$('w_random').onclick = () => {
+  const list = all(root).slice(1); if (!list.length) return notify('請先新增節點', true);
+  all(root).forEach(n => { n.blank = false; });
+  for (let i = Math.max(1, Math.round(list.length * .3)); i; i--) list.splice(Math.floor(Math.random() * list.length), 1)[0].blank = true;
+  edited();
+};
+
+// ── 列印／PDF（排版規則與 Windows 版 Printing.cs 相同）────
+const MM = 96 / 25.4, MARGIN = 10 * MM;
+const print = { ver: 'none', paper: 'A4', orient: 'auto', tile: '1', sheets: [], size: [0, 0], at: 0 };
+
+/** 全部展開、白底的心智圖副本。 */
+function snapshot(blank) {
+  const keep = [expandAll, blankMode, selected];
+  [expandAll, blankMode, selected] = [true, blank, null]; render();
+  const b = bounds(), copy = world.cloneNode(true); copy.removeAttribute('id');
+  [expandAll, blankMode, selected] = keep; render();
+  return { copy, b: { x: b.x - 50, y: b.y - 50, w: b.w + 100, h: b.h + 100 } };
+}
+
+function makeSheets(blank, orient) {
+  const { copy, b } = snapshot(blank), tiles = +print.tile, head = blank ? 12 * MM : 0, short = (print.paper === 'A3' ? 297 : 210) * MM, long = (print.paper === 'A3' ? 420 : 297) * MM;
+  let scale = 0, size, aw, ah;
+  for (const [name, W, H] of [['portrait', short, long], ['landscape', long, short]]) {
+    if (orient !== 'auto' && orient !== name) continue;
+    const w = W - 2 * MARGIN, h = H - 2 * MARGIN - head; let k = Math.min(tiles * w / b.w, tiles * h / b.h);
+    if (tiles === 1) k = Math.min(k, 2);   // 小圖不過度放大
+    if (k > scale) { scale = k; size = [W, H, name]; aw = w; ah = h; }   // 自動方向時取字較大的一種
+  }
+  const cols = Math.ceil(b.w * scale / aw - .001), rows = Math.ceil(b.h * scale / ah - .001), ox = (cols * aw - b.w * scale) / 2, oy = (rows * ah - b.h * scale) / 2, sheets = [];
+  const put = (box, cls, text, st) => { const e = el('div', cls, text); Object.assign(e.style, st); box.append(e); return e; };
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const sheet = el('div', 'sheet'), box = { left: MARGIN + 'px', top: MARGIN + head + 'px', width: aw + 'px', height: ah + 'px' }; sheet.style.width = size[0] + 'px'; sheet.style.height = size[1] - .5 + 'px';   // 略小於紙張，避免進位後多出空白頁
+    const area = put(sheet, 'area', null, box), m = copy.cloneNode(true); m.style.transform = `translate(${ox - c * aw - b.x * scale}px,${oy - r * ah - b.y * scale}px) scale(${scale})`; area.append(m);
+    if (!r && !c && blank) put(sheet, 'head', blank === 'student' ? '班級：＿＿＿＿＿　座號：＿＿＿＿　姓名：＿＿＿＿＿＿＿' : '【解答】', { left: MARGIN + 'px', top: MARGIN + 'px' });
+    if (rows * cols > 1) { put(sheet, 'cut', null, box); put(sheet, 'tile', `第 ${r + 1} 列．第 ${c + 1} 欄（共 ${rows} 列 ${cols} 欄）`, { right: MARGIN + 'px', bottom: MARGIN / 2 - 4 + 'px' }); }
+    sheets.push(sheet);
+  }
+  return { sheets, size };
+}
+
+function updateSheets() {
+  for (const k of ['ver', 'paper', 'orient', 'tile']) $('p_' + k).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === print[k]));
+  print.sheets = []; let orient = print.orient;
+  for (const v of print.ver === 'both' ? ['student', 'answer'] : [print.ver === 'none' ? '' : print.ver]) { const r = makeSheets(v, orient); print.sheets.push(...r.sheets); print.size = r.size; orient = r.size[2]; }
+  showSheet(0);
+}
+function showSheet(i) {
+  const s = print.sheets[i]; if (!s) return; print.at = i;
+  const stage = $('p_stage'), copy = s.cloneNode(true), k = Math.min(stage.clientWidth / print.size[0], stage.clientHeight / print.size[1]);
+  copy.style.transform = `scale(${k})`; copy.style.left = (stage.clientWidth - print.size[0] * k) / 2 + 'px'; copy.style.top = (stage.clientHeight - print.size[1] * k) / 2 + 'px'; stage.replaceChildren(copy);
+  $('p_count').textContent = `第 ${i + 1} 頁，共 ${print.sheets.length} 頁`; $('p_prev').disabled = !i; $('p_next').disabled = i === print.sheets.length - 1;
+}
+function openPrint() {
+  commitEdit(); const b = hasBlank(); $('p_verbox').hidden = !b;
+  print.ver = b && mode === 'work' ? 'both' : 'none';   // 由學習單進入時預設輸出學生版＋解答版
+  openDialog('d_print', $('p_go')); updateSheets();
+}
+for (const k of ['ver', 'paper', 'orient', 'tile']) $('p_' + k).onclick = e => { const b = e.target.closest('button'); if (b) { print[k] = b.dataset.v; updateSheets(); } };
+$('b_print').onclick = $('w_print').onclick = openPrint; $('p_prev').onclick = () => showSheet(print.at - 1); $('p_next').onclick = () => showSheet(print.at + 1);
+$('p_go').onclick = async () => {
+  const box = $('print'), rule = el('style', '', `@page{size:${print.paper} ${print.size[2]};margin:0}`), title = document.title;
+  closeDialog('d_print'); box.replaceChildren(...print.sheets); document.head.append(rule);
+  await Promise.all([...box.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+  document.body.classList.add('printing'); document.title = mapTitle() || title;   // 瀏覽器以標題作為 PDF 檔名
+  addEventListener('afterprint', () => { document.body.classList.remove('printing'); document.title = title; rule.remove(); box.replaceChildren(); }, { once: true });
+  window.print();
+};
+
+// ── 簡報 ────────────────────────────────────────────────
+let showList = [], showAt = 0;
+function showSlide(fade) {
+  const at = showAt, title = $('show_title');
+  $('s_count').textContent = `${at + 1} / ${showList.length}`; $('s_prev').disabled = at === 0; $('s_next').disabled = at === showList.length - 1;
+  const put = () => {
+    if (at !== showAt) return;   // 連續切換時只顯示最後一張
+    const n = showList[at]; $('show_parent').textContent = n.parent ? plain(n.parent.text) : '';
+    const t = el('span', '', plain(n.text).replace(/([。、，；：！？])(?!$)/g, '$1\n')); title.replaceChildren(t);
+    // 由 128px 起逐步縮小，直到整段文字放得進畫面
+    for (let s = 128; s > 20; s -= 6) { title.style.fontSize = s + 'px'; if (t.offsetHeight <= title.clientHeight && t.offsetWidth <= title.clientWidth) break; }
+    title.style.opacity = 1;
+  };
+  if (fade) { title.style.opacity = 0; setTimeout(put, 1200); } else put();
+}
+function stepShow(d) { if (showList[showAt + d]) { showAt += d; showSlide(true); } }
+function exitShow() { $('show').hidden = true; showAt = -1; }
+function showKey(e) {
+  if (e.key === 'ArrowRight' || e.key === ' ') stepShow(1); else if (e.key === 'ArrowLeft') stepShow(-1); else if (e.key === 'Escape') exitShow(); else return;
+  e.preventDefault();
+}
+$('r_show').onclick = () => { commitEdit(); showList = all(root); showAt = 0; $('show').hidden = false; document.activeElement.blur(); showSlide(false); };
+$('s_prev').onclick = e => { stepShow(-1); e.currentTarget.blur(); }; $('s_next').onclick = e => { stepShow(1); e.currentTarget.blur(); }; $('s_exit').onclick = exitShow;
+
+// ── 投影片影片 ──────────────────────────────────────────
+const VW = 1920, VH = 1080, FADE = 680, HOLD = 460;
+const video = { bg: '#000000', scale: 1, slides: [], at: 0, raf: 0, cancel: false };
+
+/** H1、H2 各一頁；H3 與其 H4 合為一頁。 */
+function buildSlides() {
+  const T = n => plain(n.text).replace(/\n/g, ' '), one = (level, text) => ({ title: text, lines: [{ level, text }] }), list = [one(1, T(root))];
+  for (const h2 of root.children) {
+    list.push(one(2, T(h2)));
+    for (const h3 of h2.children) { const s = one(3, T(h3)); s.lines.push(...h3.children.map(c => ({ level: 4, text: '• ' + T(c) }))); list.push(s); }
+  }
+  return list;
+}
+function layoutSlide(slide, ctx) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(video.bg.slice(i, i + 2), 16)), light = .299 * r + .587 * g + .114 * b > 150;   // 淺色背景改用深色文字
+  const colors = light ? ['#B8860B', '#1976D2', '#388E3C', '#444444'] : ['#FFD700', '#64B5F6', '#81C784', '#EEEEEE'], n = slide.lines.length;
+  let h = Math.min(116 * video.scale, Math.max(68 * video.scale, (VH - 220) / n)); const shrink = Math.min(1, (VH - 80) / (h * n)); h *= shrink;
+  return slide.lines.map((l, i) => {
+    const k = l.level - 1, font = s => `${[900, 800, 700, 400][k]} ${s}px "Microsoft JhengHei","PingFang TC","Noto Sans TC",Arial,sans-serif`; let px = [98, 82, 60, 44][k] * video.scale * shrink;
+    for (ctx.font = font(px); ctx.measureText(l.text).width > VW * .86 && px > 18;) ctx.font = font(px -= 2);
+    return { text: l.text, font: font(px), color: colors[k], blur: [50, 38, 26, 0][k], y: (VH - h * n) / 2 + h * (i + .5) };
+  });
+}
+function drawSlide(ctx, lines, ms) {
+  ctx.globalAlpha = 1; ctx.shadowBlur = 0; ctx.fillStyle = video.bg; ctx.fillRect(0, 0, VW, VH); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  lines.forEach((l, i) => {
+    ctx.globalAlpha = Math.max(0, Math.min(1, (ms - i * (FADE + HOLD)) / FADE)); if (!ctx.globalAlpha) return;
+    ctx.font = l.font; ctx.fillStyle = ctx.shadowColor = l.color; ctx.shadowBlur = l.blur; ctx.fillText(l.text, VW / 2, l.y, VW * .86);
+  });
+}
+
+for (const [c, name] of [['#000000', '純黑（預設）'], ['#0d1117', '深夜藍黑'], ['#1a1a2e', '深靛藍'], ['#0f2027', '深海藍綠'], ['#1c1c1e', '炭黑'], ['#2c2c54', '深紫'], ['#ffffff', '白色'], ['#f5f5f0', '米白']]) {
+  const b = el('button', c === video.bg ? 'on' : ''); b.title = name; b.setAttribute('aria-label', name); b.style.background = c; b.onclick = () => pickBg(c, b); $('swatches').append(b);
+}
+const custom = el('input'); custom.type = 'color'; custom.title = '自訂顏色'; custom.oninput = () => pickBg(custom.value); $('swatches').append(custom);
+function pickBg(c, b) { video.bg = custom.value = c; document.querySelectorAll('#swatches button').forEach(x => x.classList.toggle('on', x === b)); }
+$('v_sec').oninput = () => { $('v_sec_text').textContent = $('v_sec').value; };
+$('v_size').onclick = e => { const b = e.target.closest('button'); if (!b) return; video.scale = +b.dataset.v; document.querySelectorAll('#v_size button').forEach(x => x.classList.toggle('on', x === b)); };
+
+function playPreview() {
+  cancelAnimationFrame(video.raf);
+  const s = video.slides[video.at], ctx = $('stage').getContext('2d'), lines = layoutSlide(s, ctx), t0 = performance.now();
+  $('pv_title').textContent = s.title; $('pv_count').textContent = `${video.at + 1} / ${video.slides.length}`;
+  $('pv_prev').disabled = video.at === 0; $('pv_next').disabled = video.at === video.slides.length - 1;
+  const tick = now => { drawSlide(ctx, lines, now - t0); if (now - t0 < lines.length * (FADE + HOLD)) video.raf = requestAnimationFrame(tick); };
+  tick(t0);
+}
+function stepPreview(d) { if (video.slides[video.at + d]) { video.at += d; playPreview(); } }
+function backToVideo() { cancelAnimationFrame(video.raf); closeDialog('preview'); openDialog('d_video', $('v_preview')); }
+$('r_video').onclick = () => { commitEdit(); openDialog('d_video', $('v_preview')); };
+$('v_preview').onclick = () => { closeDialog('d_video'); video.slides = buildSlides(); video.at = 0; openDialog('preview', $('pv_next')); playPreview(); };
+$('pv_prev').onclick = () => stepPreview(-1); $('pv_next').onclick = () => stepPreview(1); $('pv_back').onclick = backToVideo;
+$('pg_cancel').onclick = () => { video.cancel = true; };
+$('pv_export').onclick = async () => {
+  cancelAnimationFrame(video.raf); closeDialog('preview'); video.cancel = false; openDialog('d_progress', $('pg_cancel'));
+  try { const blob = await recordVideo(); if (blob) { download(blob, '.webm'); notify('影片已下載！'); } else notify('已取消匯出'); }
+  catch (e) { notify('匯出失敗：' + e.message, true); }
+  closeDialog('d_progress');
+};
+async function recordVideo() {
+  const c = el('canvas'); c.width = VW; c.height = VH;
+  const ctx = c.getContext('2d'), type = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm', chunks = [], total = video.slides.length;
+  const rec = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 8000000 }), stopped = new Promise(r => { rec.onstop = r; });
+  rec.ondataavailable = e => chunks.push(e.data);
+  drawSlide(ctx, [], 0); rec.start(100); $('pg_bar').max = total;
+  for (let i = 0; i < total && !video.cancel; i++) {
+    $('pg_text').textContent = `正在錄製第 ${i + 1} / ${total} 張投影片…`;
+    const lines = layoutSlide(video.slides[i], ctx), length = Math.max($('v_sec').value * 1000, lines.length * (FADE + HOLD) - HOLD), t0 = performance.now();
+    for (let ms = 0; ms < length && !video.cancel; ms = performance.now() - t0) { drawSlide(ctx, lines, ms); $('pg_bar').value = i + ms / length; await new Promise(requestAnimationFrame); }
+  }
+  rec.stop(); await stopped;
+  return video.cancel ? null : new Blob(chunks, { type });
+}
+
+// ── 啟動 ────────────────────────────────────────────────
+for (const box of document.querySelectorAll('.themes')) for (const t of THEMES) {
+  const b = el('button', 'theme'), dots = el('div', 'dots'); b.title = t.name; dots.style.background = t.bg2;
+  for (const c of [t.accent, ...t.levels]) { const i = el('i'); i.style.background = c; dots.append(i); }
+  b.append(dots, el('div', '', t.name)); b.onclick = () => { closePops(); commitEdit(); applyTheme(t.name, true); if (root && !VIEWER) dirty = true; }; box.append(b);
+}
+for (const [v, name, d] of [
+  ['Mind', '心智圖', 'M26,18h20v12h-20zM2,6h14v9h-14zM2,33h14v9h-14zM56,6h14v9h-14zM56,33h14v9h-14zM16,10L26,21M16,38L26,27M56,10L46,21M56,38L46,27'],
+  ['Org', '組織圖', 'M25,3h22v11h-22zM2,33h16v11h-16zM28,33h16v11h-16zM54,33h16v11h-16zM36,14V33M10,33V23M10,23H62M62,23V33'],
+  ['Outline', '樹狀目錄', 'M10,2h24v10h-24zM24,19h22v10h-22zM24,36h30v10h-30zM15,12V41M15,41H24M15,24H24'],
+  ['Timeline', '時間軸', 'M2,18h14v12h-14zM24,20h10v8h-10zM44,20h10v8h-10zM29,3h18v8h-18zM49,37h18v8h-18zM16,24H24M34,24H44M54,24H70M65,20L70,24M70,24L65,28M26,20V7M26,7H29M46,28V41M46,41H49'],
+]) { const b = el('button', 'layout'); b.dataset.v = v; b.innerHTML = `<svg viewBox="0 0 72 48"><path d="${d}"/></svg>${name}`; b.onclick = () => { closePops(); setLayout(v); }; $('p_layout').append(b); }
+
+if (VIEWER) {
+  document.body.classList.add('viewer');
+  const r = parseMarkdown(JSON.parse(EMBEDDED)); applyTheme(r.theme); showMap(r.root, false);
+} else {
+  let saved = null; try { saved = localStorage.getItem('mindmapTheme'); } catch (e) { /* 沒有設定時使用預設配色 */ }
+  applyTheme(saved); $('home').hidden = false; $('start_new').focus({ focusVisible: false });
+}
+</script>
+</body>
+</html>
