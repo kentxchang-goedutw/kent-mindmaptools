@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>MindMapTool</RootNamespace>
+    <AssemblyName>心智圖工具</AssemblyName>
+    <AssemblyTitle>剛好系列 心智圖工具</AssemblyTitle>
+    <Product>剛好系列 心智圖工具</Product>
+    <Company>阿剛老師</Company>
+    <Copyright>© 2026 阿剛老師．PolyForm Noncommercial 1.0.0（禁止商業使用）</Copyright>
+    <Version>1.0.0</Version>
+    <ApplicationIcon>Resources\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <DebugType>none</DebugType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Printing" />
+    <Reference Include="ReachFramework" />
+    <Reference Include="System.Web" />
+    <Reference Include="System.Web.Extensions" />
+    <Resource Include="Resources\app.ico" />
+    <EmbeddedResource Include="Resources\prompt.txt" LogicalName="prompt.txt" />
+    <EmbeddedResource Include="index.html" LogicalName="index.html" />
+  </ItemGroup>
+</Project>
