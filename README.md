@@ -7,6 +7,18 @@
 
 兩版都不必登入，編輯過程也不需要網路，並使用同一種 MD 檔，可以互相開啟。
 
+## 🆕 V1.1 區網派送版（Windows 桌機版）
+
+老師可以把心智圖派送給全班，學生掃 QR Code 用瀏覽器就能接著完成，不用安裝程式。
+
+- **派送與收回**：收回時鎖定學生畫面，還沒繳交的也會自動交回目前進度，老師可逐一查看。
+- **下載全班作品**：整合成一個 HTML 結果頁，或一個 PDF（每人一頁）。
+- **Port 自動調整**：預設的 Port 被占用時，自動換下一個。
+
+**[⬇ 下載 V1.1](https://github.com/kentxchang-goedutw/kent-mindmaptools/releases/tag/%E5%89%9B%E5%A5%BD%E7%B3%BB%E5%88%97%E5%BF%83%E6%99%BA%E5%9C%96%E5%B7%A5%E5%85%B7V1.1)**　｜　[V1.1 操作說明](https://github.com/kentxchang-goedutw/kent-mindmaptools/blob/main/V1.1/README.md#區網派送任務)　｜　[V1.0 與 Mac 版下載](https://github.com/kentxchang-goedutw/kent-mindmaptools/releases/tag/%E5%89%9B%E5%A5%BD%E7%B3%BB%E5%88%97%E5%BF%83%E6%99%BA%E5%9C%96%E5%B7%A5%E5%85%B7V1.0)
+
+以下是 V1.0 的說明，這些功能在 V1.1 也都能使用。
+
 ---
 
 ## 目錄
