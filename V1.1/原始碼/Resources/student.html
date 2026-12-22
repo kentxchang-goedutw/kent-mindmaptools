@@ -1,0 +1,141 @@
+<!-- 區網派送：由老師端程式附加在 index.html 之後，只在學生連線時使用 -->
+<style>
+#b_home,#b_import,#b_prompt,#b_home+.sep{display:none!important}
+#lan_bar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);border-radius:22px;padding:7px 8px 7px 10px;display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:14px}
+#lan_who{font-weight:600;border-radius:12px;padding:6px 8px}
+#lan_who:hover{background:var(--soft)}
+[data-mode] #lan_bar{display:none}
+#lan_gate{z-index:60}
+#lan_gate .dlg{max-width:420px;text-align:center}
+#lan_join label{text-align:left;margin-top:14px}
+#lan_join .field{font-size:20px}
+#lan_join .btn{width:100%;font-size:18px;margin-top:20px}
+#lan_text{font-size:15px;line-height:1.8;margin:0 0 14px}
+@media (max-width:900px){#lan_bar{bottom:76px}}
+</style>
+<div id="lan_bar" class="card-shadow"><button id="lan_who" title="改名或換人"></button><span id="lan_state" class="note" role="status"></span><button class="btn main" id="lan_send" data-lan="check">繳交</button></div>
+<div id="lan_gate" class="overlay"><div class="dlg" role="dialog" aria-modal="true" aria-label="區網任務">
+  <h2 id="lan_title"></h2>
+  <form id="lan_join">
+    <label for="lan_seat">座號</label><input class="field" id="lan_seat" inputmode="numeric" pattern="[0-9]{1,4}" maxlength="4" required autocomplete="off">
+    <label for="lan_name">姓名</label><input class="field" id="lan_name" maxlength="20" required autocomplete="off">
+    <button class="btn main">加入</button>
+  </form>
+  <p id="lan_text"></p>
+  <button class="btn" id="lan_rename" type="button"></button>
+</div></div>
+<script>
+'use strict';
+(() => {
+  const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
+  const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(16).padStart(2, '0')).join('');
+  let me = store('mindmapLanMe') || { sid: newId(), seat: '', name: '', session: '' };
+  let joined = false, version = -1, loaded = false, open = false;   // loaded：畫面上是這次任務的心智圖
+  let last = '', sent = false, busy = false, fails = 0;             // sent：目前的內容已經交給老師
+
+  async function api(name, data) {
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), name === 'submit' ? 60000 : 8000);
+    try {
+      const r = await fetch('/api/' + name, data ? { method: 'POST', body: JSON.stringify(data), signal: stop.signal } : { signal: stop.signal }), j = await r.json();
+      if (!r.ok) throw Object.assign(new Error(j.error), { reply: true });
+      return j;
+    } finally { clearTimeout(timer); }
+  }
+
+  // ── 畫面 ──
+  /** 顯示擋住編輯畫面的卡片；不給標題則關閉。 */
+  function gate(title, text, form) {
+    const g = $('lan_gate'), was = g.hidden; g.hidden = !title; $('home').inert = $('edit').inert = !!title;
+    if (!title) return;
+    $('lan_title').textContent = title; $('lan_text').textContent = text || ''; $('lan_join').hidden = !form;
+    $('lan_rename').hidden = form || !joined; $('lan_rename').textContent = `${me.seat} 號 ${me.name}（改名或換人）`;
+    if (form && (was || !g.contains(document.activeElement))) { $('lan_seat').value = me.seat; $('lan_name').value = me.name; $('lan_seat').focus(); }
+  }
+  /** 結束所有進行中的操作，保留已輸入的文字。 */
+  function settle() {
+    video.cancel = true; cancelAnimationFrame(video.raf);
+    while (dialogs.length) closeDialog(dialogs[dialogs.length - 1]);
+    if (!root) return;
+    endDrag();
+    if (!$('show').hidden) exitShow();
+    if (mode === 'reveal') exitReveal(); else if (mode === 'work') setWork(false); else commitEdit();
+    closePops();
+  }
+  function paint() {
+    if (!joined) return;
+    if (version === 0) gate('等待老師派送任務', '請不要關閉這個網頁，任務會自動出現。');
+    else if (!open) gate('老師已收回任務', !loaded ? '請等待老師派送下一個任務。' : sent ? '你的心智圖已經交給老師。' : '正在把你的心智圖交給老師…');
+    else if (loaded) gate();
+    $('lan_who').textContent = `${me.seat} 號 ${me.name}`;
+    $('lan_state').textContent = fails > 1 ? '⚠ 連線中斷，重新連線中…' : busy ? '傳送中…' : sent ? '✔ 已繳交' : '尚未繳交';
+    $('lan_send').disabled = busy || sent;
+  }
+
+  // ── 加入 ──
+  async function join() {
+    const r = await api('join', me);
+    if (r.session !== me.session) { version = -1; loaded = false; }
+    me.session = r.session; joined = true; store('mindmapLanMe', me);
+  }
+  const askName = () => { joined = false; settle(); gate('加入課堂', '', true); };
+  $('lan_who').onclick = $('lan_rename').onclick = askName;
+  $('lan_join').onsubmit = async e => {
+    e.preventDefault();
+    const seat = String(+$('lan_seat').value), name = $('lan_name').value.trim();
+    if (me.seat && seat !== me.seat) { me = { ...me, sid: newId() }; version = -1; loaded = false; store('mindmapLanDraft', null); }   // 座號不同視為換人
+    Object.assign(me, { seat, name });
+    try { await join(); paint(); poll(); } catch (err) { $('lan_text').textContent = err.reply ? err.message : '連不上老師的電腦，請再試一次。'; }
+  };
+
+  // ── 任務 ──
+  async function load(r) {
+    const d = store('mindmapLanDraft'), mine = d && d.session === r.session && d.version === r.version;   // 重新整理後接續原本的進度
+    if (!mine && (!r.version || !r.open)) { version = r.version; loaded = false; return; }
+    const t = mine ? d : await api('task');
+    settle(); const m = parseMarkdown(t.md); root = null; applyTheme(m.theme);
+    $('home').hidden = true; showMap(m.root, false);
+    version = t.version; loaded = true; sent = !!t.sent; last = toSaveText(); keep();
+  }
+  const keep = () => store('mindmapLanDraft', { session: me.session, version, md: last, sent });
+  function track() {
+    if (!loaded || !open || mode === 'reveal') return;   // 逐層展開時畫面上是副本
+    const md = toSaveText(); if (md !== last) { last = md; sent = false; keep(); paint(); }
+  }
+  async function send(auto) {
+    if (busy) return;
+    settle(); const md = last = toSaveText(); busy = true; paint();
+    try { await api('submit', { sid: me.sid, version, md, auto }); sent = true; dirty = false; keep(); if (!auto) notify('已繳交！還可以繼續修改，改完再按一次「繳交」'); }
+    catch (e) { notify(e.reply ? e.message : '傳送失敗，請再按一次「繳交」', true); }
+    busy = false; track(); paint();
+  }
+  $('lan_send').insertAdjacentHTML('afterbegin', svgIcon('check')); $('lan_send').onclick = () => send(false);
+  $('lan_bar').addEventListener('mousedown', e => e.preventDefault());
+
+  let timer, polling = false;
+  async function poll() {
+    if (polling || !joined) return;
+    clearTimeout(timer); polling = true;
+    try {
+      let r = await api('poll', { sid: me.sid });
+      if (r.session !== me.session || !r.known) { await join(); r = await api('poll', { sid: me.sid }); }
+      if (!joined) return;   // 等待回應時按了「改名或換人」
+      if (r.version !== version || (r.open && !loaded)) await load(r);
+      if (open && !r.open && loaded) { settle(); track(); }
+      open = r.open; fails = 0; paint();
+      if (!open && loaded && !sent) await send(true);
+    } catch (e) { fails++; paint(); }
+    finally { polling = false; timer = setTimeout(poll, 2000); }
+  }
+
+  addEventListener('keydown', e => { if (!$('lan_gate').hidden) e.stopImmediatePropagation(); }, true);   // 卡片開啟時不觸發心智圖快捷鍵
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+  setInterval(track, 1000);
+
+  $('edit').append($('lan_bar')); $('home').hidden = true;
+  // 同一次課堂重新整理時直接接續；否則確認姓名（平板可能換人使用）
+  (async () => {
+    try { const r = await api('poll', { sid: me.sid }); if (me.name && r.session === me.session) { joined = true; return poll(); } } catch (e) { /* 改由加入畫面重試 */ }
+    askName();
+  })();
+})();
+</script>
